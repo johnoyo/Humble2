@@ -276,6 +276,7 @@ namespace HBL2
 			ImGuiRenderer::Instance->Initialize();
 			DebugRenderer::Instance->Initialize();
 
+			ResourceManager::Instance->InitializeRT();
 			AssetManager::Instance->InitializeRT();
 
 			m_RenderThreadInitializationFinished.store(true, std::memory_order_release);
@@ -310,6 +311,7 @@ namespace HBL2
 				END_APP_PROFILE(renderThread, m_CurrentStats.RenderThreadTime);
 			}
 
+			ResourceManager::Instance->CleanRT();
 			AssetManager::Instance->CleanRT();
 		});
 

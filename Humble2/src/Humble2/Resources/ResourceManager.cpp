@@ -44,6 +44,22 @@ namespace HBL2
 		m_DeletionQueue.FlushAll();
 	}
 
+	void ResourceManager::InitializeRT()
+	{
+		WhiteTexture = CreateTexture({
+			.debugName = "white-texture",
+			.dimensions = { 1.0f, 1.0f, 1.0f },
+			.usage = { TextureUsage::SAMPLED, TextureUsage::COPY_DST },
+			.aspect = TextureAspect::COLOR,
+			.initialData = nullptr,
+		});
+	}
+
+	void ResourceManager::CleanRT()
+	{
+		DeleteTexture(WhiteTexture);
+	}
+
 	// Mesh
 	Handle<Mesh> ResourceManager::CreateMesh(const MeshDescriptorEx&& desc)
 	{

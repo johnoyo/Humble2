@@ -56,7 +56,6 @@ namespace HBL2
 
 	void EditorAssetManager::InitializeRT()
 	{
-		TextureUtilities::Get().LoadWhiteTexture();
 		ShaderUtilities::Get().LoadBuiltInShaders();
 		ShaderUtilities::Get().LoadBuiltInMaterials();
 		MeshUtilities::Get().LoadBuiltInMeshes();
@@ -64,7 +63,6 @@ namespace HBL2
 
 	void EditorAssetManager::CleanRT()
 	{
-		TextureUtilities::Get().DeleteWhiteTexture();
 		ShaderUtilities::Get().DeleteBuiltInShaders();
 		ShaderUtilities::Get().DeleteBuiltInMaterials();
 		MeshUtilities::Get().DeleteBuiltInMeshes();
@@ -1431,7 +1429,7 @@ namespace HBL2
 				{
 					if (!textureBindings[0].texture.IsValid())
 					{
-						textureBindings[0].texture = TextureUtilities::Get().WhiteTexture;
+						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
 					}
 				}
 
@@ -1753,7 +1751,7 @@ namespace HBL2
 				{
 					if (!textureBindings[0].texture.IsValid())
 					{
-						textureBindings[0].texture = TextureUtilities::Get().WhiteTexture;
+						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
 					}
 				}
 
@@ -2365,7 +2363,7 @@ namespace HBL2
 				{
 					if (!textureBindings[0].texture.IsValid())
 					{
-						textureBindings[0].texture = TextureUtilities::Get().WhiteTexture;
+						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
 					}
 				}
 
@@ -2653,7 +2651,7 @@ namespace HBL2
 				{
 					if (!textureBindings[0].texture.IsValid())
 					{
-						textureBindings[0].texture = TextureUtilities::Get().WhiteTexture;
+						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
 					}
 				}
 

@@ -392,10 +392,11 @@ namespace HBL2
                 stream.ReadRaw<uint32_t>(memoryUsage);
                 bufferEntries[i].buffer.memoryUsage = (MemoryUsage)memoryUsage;
 
-                stream.ReadRaw<uint32_t>(bufferEntries[i].buffer.byteSize);
+                ByteSpan bufferBytes;
+                stream.ReadBytes(bufferBytes);
 
-                ByteSpan bufferBytes(bufferEntries[i].buffer.initialData, bufferEntries[i].buffer.byteSize);
-                stream.ReadBytes(bufferBytes, bufferEntries[i].buffer.byteSize);
+                bufferEntries[i].buffer.initialData = bufferBytes.data();
+                bufferEntries[i].buffer.byteSize = bufferBytes.size();
             }
 
             // Populate actual texture entries that will be used to create the bind group.
@@ -420,6 +421,15 @@ namespace HBL2
                 // TODO: Delete bufferEntry.buffer.initialData since it was allocated with malloc?
 
                 finalBufferEntries.push_back({ .buffer = userBuffer });
+            }
+
+            // If there is only one texture and is not set, use the built in white texture.
+            if (finalTextureEntries.size() == 1)
+            {
+                if (!finalTextureEntries[0].texture.IsValid())
+                {
+                    finalTextureEntries[0].texture = ResourceManager::Instance->WhiteTexture;
+                }
             }
 
             // Create the shader bind group resource.
@@ -461,8 +471,9 @@ namespace HBL2
 
         // Create shader resource.
         auto shader = ResourceManager::Instance->CreateShader({
-            .VS { .code = { (uint8_t*)shaderAssetPackFormat.Data.VertexShaderCode.data(), shaderAssetPackFormat.Data.VertexShaderCode.size() } },
-            .FS { .code = { (uint8_t*)shaderAssetPackFormat.Data.FragmentShaderCode.data(), shaderAssetPackFormat.Data.FragmentShaderCode.size() } },
+            .debugName = "runtime-shader",
+            .VS { .code = { (uint8_t*)shaderAssetPackFormat.Data.VertexShaderCode.data(), shaderAssetPackFormat.Data.VertexShaderCode.size() }, .entryPoint = "mainVS" },
+            .FS { .code = { (uint8_t*)shaderAssetPackFormat.Data.FragmentShaderCode.data(), shaderAssetPackFormat.Data.FragmentShaderCode.size() }, .entryPoint = "mainPS" },
             .bindGroups {
                 bindGroupLayouts[0],		                    // Global bind group			(0)
                 bindGroupLayouts[1],		                    // Global user bind group		(1)
@@ -596,6 +607,15 @@ namespace HBL2
                 finalBufferEntries.push_back({ .buffer = userBuffer });
             }
 
+            // If there is only one texture and is not set, use the built in white texture.
+            if (finalTextureEntries.size() == 1)
+            {
+                if (!finalTextureEntries[0].texture.IsValid())
+                {
+                    finalTextureEntries[0].texture = ResourceManager::Instance->WhiteTexture;
+                }
+            }
+
             // Create the material bind group resource.
             materialBindGroup = ResourceManager::Instance->CreateBindGroup({
                 .debugName = "shader-bind-group",
@@ -615,12 +635,14 @@ namespace HBL2
         uint32_t dynamicUniformBufferRange = (materialType == 0 ? sizeof(PerDrawDataSprite) : sizeof(PerDrawData));
 
         auto drawBindings = ResourceManager::Instance->CreateBindGroup({
+            .debugName = "bind-group",
             .layout = Renderer::Instance->GetDynamicBindingsLayout(),
             .buffers = { { .buffer = Renderer::Instance->TempUniformRingBuffer->GetBuffer(), .range = dynamicUniformBufferRange }, }
         });
 
         // Create material resource.
         auto material = ResourceManager::Instance->CreateMaterial({
+            .debugName = "runtime-material",
             .shader = shaderHandle,
             .drawBindGroup = drawBindings,
             .materialBindGroup = materialBindGroup,
@@ -740,6 +762,7 @@ namespace HBL2
 
         // Create mesh resource.
         auto mesh = ResourceManager::Instance->CreateMesh({
+            .debugName = "runtime-mesh",
             .meshes = std::move(meshDescriptors),
             .skeleton = skeleton,
             .animationClips = std::move(animationClips),

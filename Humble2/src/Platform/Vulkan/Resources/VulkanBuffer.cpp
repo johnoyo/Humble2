@@ -37,16 +37,16 @@ namespace HBL2
 			.pQueueFamilyIndices = nullptr,
 		};
 
-		VmaAllocationCreateInfo vmaAllocCreateInfo =
+		VmaAllocationCreateInfo vmaAllocCreateInfo = {};
+		vmaAllocCreateInfo.usage = Cold->MemoryUsage;
+
+#if DEBUG
+		if (false)
 		{
-#if DEBUG
-			.flags = VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT,
-#endif
-			.usage = Cold->MemoryUsage,
-#if DEBUG
-			.pUserData = (void*)Cold->DebugName,
-#endif
+			vmaAllocCreateInfo.flags = VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT;
+			vmaAllocCreateInfo.pUserData = (void*)Cold->DebugName;
 		};
+#endif
 
 		VK_VALIDATE(vmaCreateBuffer(renderer->GetAllocator(), &bufferCreateInfo, &vmaAllocCreateInfo, &Hot->Buffer, &Hot->Allocation, nullptr), "vmaCreateBuffer");
 

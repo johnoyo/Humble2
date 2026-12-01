@@ -54,11 +54,6 @@ namespace HBL2
 		TextureSettings DeserializeAssetMetadataFile(Handle<Asset> handle);
 		TextureSettings DeserializeAssetMetadataFile(Asset* asset);
 
-		void LoadWhiteTexture();
-		void DeleteWhiteTexture();
-
-		Handle<Texture> WhiteTexture;
-
 	private:
 		TextureUtilities() = default;
 	};

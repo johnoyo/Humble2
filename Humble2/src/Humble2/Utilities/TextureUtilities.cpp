@@ -835,20 +835,4 @@ namespace HBL2
 
         return settings;
     }
-
-	void TextureUtilities::LoadWhiteTexture()
-	{
-		WhiteTexture = ResourceManager::Instance->CreateTexture({
-			.debugName = "white-texture",
-			.dimensions = { 1.0f, 1.0f, 1.0f },
-			.usage = { TextureUsage::SAMPLED, TextureUsage::COPY_DST },
-			.aspect = TextureAspect::COLOR,
-			.initialData = nullptr,
-		});
-	}
-
-	void TextureUtilities::DeleteWhiteTexture()
-	{
-		ResourceManager::Instance->DeleteTexture(WhiteTexture);
-	}
 }

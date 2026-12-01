@@ -122,6 +122,9 @@ namespace HBL2
 		virtual void Initialize(const ResourceManagerSpecification& spec) = 0;
 		virtual const ResourceManagerSpecification GetUsageStats() = 0;
 		virtual void Clean() = 0;
+				
+		void InitializeRT();
+		void CleanRT();
 
 		// Textures
 		virtual Handle<Texture> CreateTexture(const TextureDescriptor&& desc) = 0;
@@ -220,6 +223,8 @@ namespace HBL2
 
 		virtual void Acquire(uint32_t packedHandle, ResourceType resourceType) = 0;
 		virtual void Release(uint32_t packedHandle, ResourceType resourceType) = 0;
+
+		Handle<Texture> WhiteTexture;
 
 	protected:
 		void InternalInitialize();

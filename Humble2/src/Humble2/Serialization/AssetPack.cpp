@@ -485,6 +485,7 @@ namespace HBL2
 		// Serialize ShaderBindGroupDescriptor.
 		stream.WriteSpan<AssetPackFormat::Shader::Metadata::BindGroupDescriptor::TextureEntry>(shaderAssetPackFormat.Data.ShaderBindGroupDescriptor.textures);
 
+		stream.WriteRaw<uint32_t>(shaderAssetPackFormat.Data.ShaderBindGroupDescriptor.buffers.size());
 		for (auto& buffer : shaderAssetPackFormat.Data.ShaderBindGroupDescriptor.buffers)
 		{
 			stream.WriteRaw<uint32_t>(buffer.byteOffset);

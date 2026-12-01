@@ -76,7 +76,7 @@ namespace HBL2
 				}
 				else
 				{
-					ReadRaw<T>(span[i]);
+					ReadObject<T>(span[i]);
 				}
 			}
 		}
