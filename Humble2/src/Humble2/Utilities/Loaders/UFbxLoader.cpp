@@ -4,6 +4,8 @@
 #include "Asset/EditorAssetManager.h"
 #include "Resources/ResourceManager.h"
 
+#include "Serialization/MaterialSerializer.h"
+
 #include "Utilities/MeshUtilities.h"
 #include "Utilities/ShaderUtilities.h"
 #include "Utilities/TextureUtilities.h"
@@ -371,7 +373,8 @@ namespace HBL2
 
                 MeshUtilities::Get().GetShaderAssetHandleAndReflectionData(shaderAssetHandle, &shaderReflectionData, isPBR);
 
-                ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+                MaterialSerializer serializer(materialAssetHandle);
+                serializer.Serialize({
                     .ShaderAssetHandle = shaderAssetHandle,
                     .VariantHash =
                     {
@@ -403,7 +406,7 @@ namespace HBL2
                         HBL2_CORE_ASSERT(false, "Error while loading FBX model, fbxMaterial->shader_type not supported. Add supprt if applicable.");
                     }
 
-                    ShaderUtilities::Get().CreateMaterialMetadataFile(materialAssetHandle, type, true);
+                    serializer.SerializeMetadata(type, true);
                 }
 
                 materialHandle = AssetManager::Instance->GetAsset<Material>(materialAssetHandle);
@@ -474,7 +477,8 @@ namespace HBL2
                     .type = AssetType::Material,
                 });
 
-                ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+                MaterialSerializer serializer(materialAssetHandle);
+                serializer.Serialize({
                     .ShaderAssetHandle = shaderAssetHandle,
                     .VariantHash =
                     {
@@ -505,7 +509,7 @@ namespace HBL2
                         HBL2_CORE_ASSERT(false, "Error while loading FBX model, fbxMaterial->shader_type not supported. Add supprt if applicable.");
                     }
 
-                    ShaderUtilities::Get().CreateMaterialMetadataFile(materialAssetHandle, type, true);
+                    serializer.SerializeMetadata(type, true);
                 }
 
                 materialHandle = AssetManager::Instance->GetAsset<Material>(materialAssetHandle);
@@ -516,7 +520,8 @@ namespace HBL2
                 materialAssetHandle = AssetManager::Instance->GetHandleFromUUID(materialAssetUUID);
 
                 // Recreate material asset file with new data.
-                ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+                MaterialSerializer serializer(materialAssetHandle);
+                serializer.Serialize({
                     .ShaderAssetHandle = shaderAssetHandle,
                     .VariantHash =
                     {

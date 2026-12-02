@@ -10,6 +10,7 @@
 #include "Prefab/PrefabSerializer.h"
 
 #include "Serialization/ShaderSerializer.h"
+#include "Serialization/MaterialSerializer.h"
 
 namespace HBL2::Editor
 {
@@ -1068,7 +1069,8 @@ namespace HBL2::Editor
 						.type = AssetType::Material,
 					});
 
-					ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+					MaterialSerializer serializer(materialAssetHandle);
+					serializer.Serialize({
 						.ShaderAssetHandle = shaderAssetHandle,
 						.VariantHash =
 						{
@@ -1090,7 +1092,7 @@ namespace HBL2::Editor
 
 					if (materialAssetHandle.IsValid())
 					{
-						ShaderUtilities::Get().CreateMaterialMetadataFile(materialAssetHandle, m_SelectedMaterialType);
+						serializer.SerializeMetadata(m_SelectedMaterialType);
 					}
 
 					m_OpenMaterialSetupPopup = false;

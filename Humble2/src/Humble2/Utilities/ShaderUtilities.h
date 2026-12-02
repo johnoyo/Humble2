@@ -79,16 +79,6 @@ namespace HBL2
 		CompilationResultData Compile(const std::string& shaderFilePath, ShaderReflectionData* outReflectionData, bool attachLightingModules, bool forceRecompile = false);
 		bool Reflect(const std::string& shaderFilePath, ShaderReflectionData* outReflectionData, bool attachLightingModules);
 
-		void LoadBuiltInMaterials();
-		void DeleteBuiltInMaterials();
-
-		void CreateMaterialMetadataFile(Handle<Asset> handle, uint32_t materialType, bool autoImported = false);
-		void CreateMaterialAssetFile(Handle<Asset> handle, const MaterialDataDescriptor&& desc);
-		void UpdateMaterialShaderResourceAssetFile(Handle<Asset> handle, Handle<Asset> shaderAssetHandle);
-
-		Handle<Asset> LitMaterialAsset;
-		Handle<Asset> UnlitMaterialAsset;
-
 	private:
 		ShaderUtilities();
 

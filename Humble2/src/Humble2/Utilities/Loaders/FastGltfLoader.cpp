@@ -11,6 +11,8 @@
 #include "Utilities/ShaderUtilities.h"
 #include "Utilities/FileDialogs.h"
 
+#include "Serialization/MaterialSerializer.h"
+
 #include <stb_image/stb_image_write.h>
 
 #include <numeric>
@@ -811,7 +813,8 @@ namespace HBL2
 					blendEnbled = true;
 				}
 
-				ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+				MaterialSerializer serializer(materialAssetHandle);
+				serializer.Serialize({
 					.ShaderAssetHandle = shaderAssetHandle,
 					.VariantHash =
 					{
@@ -841,7 +844,7 @@ namespace HBL2
 						type = 2;
 					}
 
-					ShaderUtilities::Get().CreateMaterialMetadataFile(materialAssetHandle, type, true);
+					serializer.SerializeMetadata(type, true);
 				}
 
 				materialHandle = AssetManager::Instance->GetAsset<Material>(materialAssetHandle);
@@ -979,7 +982,8 @@ namespace HBL2
 					.type = AssetType::Material,
 				});
 
-				ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+				MaterialSerializer serializer(materialAssetHandle);
+				serializer.Serialize({
 					.ShaderAssetHandle = shaderAssetHandle,
 					.VariantHash =
 					{
@@ -1009,7 +1013,7 @@ namespace HBL2
 						type = 2;
 					}
 
-					ShaderUtilities::Get().CreateMaterialMetadataFile(materialAssetHandle, type, true);
+					serializer.SerializeMetadata(type, true);
 				}
 
 				materialHandle = AssetManager::Instance->GetAsset<Material>(materialAssetHandle);
@@ -1020,7 +1024,8 @@ namespace HBL2
                 materialAssetHandle = AssetManager::Instance->GetHandleFromUUID(materialAssetUUID);
 
 				// Recreate material asset file with new data.
-				ShaderUtilities::Get().CreateMaterialAssetFile(materialAssetHandle, {
+				MaterialSerializer serializer(materialAssetHandle);
+				serializer.Serialize({
 					.ShaderAssetHandle = shaderAssetHandle,
 					.VariantHash =
 					{

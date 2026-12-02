@@ -10,6 +10,7 @@
 
 #include "Utilities/PrefabUtilities.h"
 #include "Serialization/ShaderSerializer.h"
+#include "Serialization/MaterialSerializer.h"
 
 #include "Inspectors/LinkEditor.h"
 #include "Inspectors/CameraEditor.h"
@@ -1766,7 +1767,8 @@ namespace HBL2::Editor
 							m_MaterialShaderChanged = true;
 							m_MaterialShaderReflectionStarted = false;
 
-							ShaderUtilities::Get().UpdateMaterialShaderResourceAssetFile(m_Owner->m_SelectedAsset.Get(), shaderAssetHandle);
+							MaterialSerializer serializer(m_Owner->m_SelectedAsset.Get());
+							serializer.SerializeShaderResourceAsset(shaderAssetHandle);
 						}
 					}
 
@@ -2289,7 +2291,8 @@ namespace HBL2::Editor
 			{
 				if (m_MaterialNeedsReimport || m_MaterialBindGroupNeedsReimport)
 				{
-					ShaderUtilities::Get().CreateMaterialAssetFile(m_Owner->m_SelectedAsset.Get(), {
+					MaterialSerializer serializer(m_Owner->m_SelectedAsset.Get());
+					serializer.Serialize({
 						.ShaderAssetHandle = shaderAssetHandle,
 						.VariantHash = mat->VariantHash,
 						.ReflectionData = &m_ShaderReflectionData,

@@ -7,17 +7,6 @@
 
 namespace HBL2
 {
-	struct HBL2_API MaterialDataDescriptor2
-	{
-		Handle<Asset> ShaderAssetHandle;
-
-		ShaderDescriptor::RenderPipeline::PackedVariant VariantHash{};
-
-		ShaderReflectionData* ReflectionData;
-		Span<const std::vector<uint8_t>> Buffers;
-		Span<const uint32_t> TextureAssets;
-	};
-
 	struct HBL2_API ShaderDataDescriptor2
 	{
 		ShaderReflectionData* ReflectionData;

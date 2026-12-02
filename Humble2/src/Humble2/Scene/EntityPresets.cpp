@@ -90,7 +90,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::PLANE);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -110,7 +110,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::TESSELATED_PLANE);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -130,7 +130,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::CUBE);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -150,7 +150,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::SPHERE);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -170,7 +170,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::CAPSULE);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -190,7 +190,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::CYLINDER);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -210,7 +210,7 @@ namespace HBL2
 		auto& staticMesh = scene->AddComponent<HBL2::Component::StaticMesh>(entity);
 
 		staticMesh.Mesh = MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(BuiltInMesh::TORUS);
-		staticMesh.Material = ShaderUtilities::Get().LitMaterialAsset;
+		staticMesh.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}
@@ -228,7 +228,7 @@ namespace HBL2
 		auto entity = scene->CreateEntity("Sprite");
 		scene->AddComponent<HBL2::Component::EditorVisible>(entity);
 		auto& sprite = scene->AddComponent<HBL2::Component::Sprite>(entity);
-		sprite.Material = ShaderUtilities::Get().UnlitMaterialAsset;
+		sprite.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
 
 		return entity;
 	}

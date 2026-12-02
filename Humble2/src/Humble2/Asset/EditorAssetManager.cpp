@@ -7,6 +7,7 @@
 #include "Utilities/PrefabUtilities.h"
 
 #include "Serialization/ShaderSerializer.h"
+#include "Serialization/MaterialSerializer.h"
 
 #include "Systems/HierachySystem.h"
 #include "Systems/CameraSystem.h"
@@ -72,14 +73,14 @@ namespace HBL2
 	void EditorAssetManager::InitializeRT()
 	{
 		RegisterBuiltInShaderAssets();
-		ShaderUtilities::Get().LoadBuiltInMaterials();
+		RegisterBuiltInMaterialAssets();
 		MeshUtilities::Get().LoadBuiltInMeshes();
 	}
 
 	void EditorAssetManager::CleanRT()
 	{
 		UnregisterBuiltInShaderAssets();
-		ShaderUtilities::Get().DeleteBuiltInMaterials();
+		UnregisterBuiltInMaterialAssets();
 		MeshUtilities::Get().DeleteBuiltInMeshes();
 	}
 
@@ -408,9 +409,6 @@ namespace HBL2
 				if (handle == meshAssetHandle) { isBuiltInAsset = true; break; }
 			}
 
-			if (handle == ShaderUtilities::Get().LitMaterialAsset) { isBuiltInAsset = true; }
-			else if (handle == ShaderUtilities::Get().UnlitMaterialAsset) { isBuiltInAsset = true; }
-
 			if (isBuiltInAsset)
 			{
 				continue;
@@ -425,7 +423,7 @@ namespace HBL2
 		m_RegisteredAssetPathToUUIDMap.clear();
 		m_RegisteredAssetMap.clear();
 
-		// Reregister built-in shader assets.
+		// Reregister built-in assets.
 		for (const auto builtInAssetHandle : m_BuiltInAssets)
 		{
 			m_RegisteredAssets.push_back(builtInAssetHandle);
@@ -441,24 +439,6 @@ namespace HBL2
 			Asset* asset = GetAssetMetadata(meshAssetHandle);
 			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
 			m_RegisteredAssetMap[asset->UUID] = meshAssetHandle;
-		}
-
-		// Reregister built-in lit material asset.
-		if (ShaderUtilities::Get().LitMaterialAsset.IsValid())
-		{
-			m_RegisteredAssets.push_back(ShaderUtilities::Get().LitMaterialAsset);
-			Asset* asset = GetAssetMetadata(ShaderUtilities::Get().LitMaterialAsset);
-			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
-			m_RegisteredAssetMap[asset->UUID] = ShaderUtilities::Get().LitMaterialAsset;
-		}
-
-		// Reregister built-in unlit material asset.
-		if (ShaderUtilities::Get().UnlitMaterialAsset.IsValid())
-		{
-			m_RegisteredAssets.push_back(ShaderUtilities::Get().UnlitMaterialAsset);
-			Asset* asset = GetAssetMetadata(ShaderUtilities::Get().UnlitMaterialAsset);
-			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
-			m_RegisteredAssetMap[asset->UUID] = ShaderUtilities::Get().UnlitMaterialAsset;
 		}
 	}
 
@@ -744,7 +724,43 @@ namespace HBL2
 
 	void EditorAssetManager::RegisterBuiltInMaterialAssets()
 	{
+		// Lit built-in material.
+		m_LitMaterialAsset = CreateAsset({
+			.debugName = "lit-material-asset",
+			.filePath = "assets/materials/lit.mat",
+			.type = AssetType::Material,
+		});
 
+		{
+			MaterialSerializer serializer(m_LitMaterialAsset);
+			serializer.SerializeMetadata(1);
+		}
+
+		AssetManager::Instance->GetAsset<Material>(m_LitMaterialAsset);
+
+		// Unlit built-in material.
+		m_UnlitMaterialAsset = CreateAsset({
+			.debugName = "unlit-material-asset",
+			.filePath = "assets/materials/unlit.mat",
+			.type = AssetType::Material,
+		});
+
+		{
+			MaterialSerializer serializer(m_UnlitMaterialAsset);
+			serializer.SerializeMetadata(0);
+		}
+
+		AssetManager::Instance->GetAsset<Material>(m_UnlitMaterialAsset);
+
+		// Cache material asset handles.
+		m_BuiltInAssets.push_back(m_LitMaterialAsset);
+		m_BuiltInAssets.push_back(m_UnlitMaterialAsset);
+	}
+
+	void EditorAssetManager::UnregisterBuiltInMaterialAssets()
+	{
+		AssetManager::Instance->DeleteAsset(m_LitMaterialAsset);
+		AssetManager::Instance->DeleteAsset(m_UnlitMaterialAsset);
 	}
 
 	void EditorAssetManager::RegisterBuiltInMeshAssets()
