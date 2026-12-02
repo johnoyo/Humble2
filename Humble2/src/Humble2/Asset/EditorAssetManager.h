@@ -173,6 +173,7 @@ namespace HBL2
 		void RegisterBuiltInMaterialAssets();
 		void UnregisterBuiltInMaterialAssets();
 		void RegisterBuiltInMeshAssets();
+		void UnregisterBuiltInMeshAssets();
 
 		void CreateTextureMetadata(Asset* asset);
 		void CreateShaderMetadata(Asset* asset);

@@ -31,13 +31,13 @@ namespace HBL2
 
         size_t registeredAssetMapBytes = FixedHashMap<UUID, Handle<Asset>>::RequiredBytes(m_Spec.Assets);
         size_t assetPackAssetsMapBytes = FixedHashMap<UUID, AssetPack::AssetInfo>::RequiredBytes(m_Spec.Assets);
-        size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader2, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
-        size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh2, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
+        size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
+        size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
 
         uint64_t bytes = ArenaLayout::Create()
             .AddRaw(registeredAssetMapBytes, alignof(std::pair<UUID, Handle<Asset>>))
-            .AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader2, Handle<Asset>>))
-            .AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh2, Handle<Asset>>))
+            .AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader, Handle<Asset>>))
+            .AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh, Handle<Asset>>))
             .Add<Handle<Asset>>(m_Spec.Assets)
             .Add<Handle<Asset>>(BuiltInAssetCount)
             .AddRaw(assetPackAssetsMapBytes, alignof(std::pair<UUID, AssetPack::AssetInfo>))
@@ -49,8 +49,8 @@ namespace HBL2
         m_RegisteredAssetMap = FixedHashMap<UUID, Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
         m_RegisteredAssets = FixedArray<Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
 
-        m_BuiltInShaderAssets = FixedHashMap<BuiltInShader2, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
-        m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh2, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
+        m_BuiltInShaderAssets = FixedHashMap<BuiltInShader, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
+        m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
         m_BuiltInAssets = FixedArray<Handle<Asset>>(&m_PoolArena, BuiltInAssetCount);
 
         m_AssetPack.Assets = FixedHashMap<UUID, AssetPack::AssetInfo>(&m_PoolArena, m_Spec.Assets);

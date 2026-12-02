@@ -3,6 +3,7 @@
 #include "ImGui/ImGuiRenderer.h"
 #include "Systems/EditorPanelSystem.h"
 #include "Utilities/PrefabUtilities.h"
+#include "Serialization/MeshSerializer.h"
 
 namespace HBL2::Editor
 {
@@ -376,7 +377,8 @@ namespace HBL2::Editor
 
 				if (!std::filesystem::exists(metadataPath))
 				{
-					MeshUtilities::Get().CreateMeshMetadataFile(assetHandle);
+					MeshSerializer serializer(assetHandle);
+					serializer.SerializeWithDefaultMetadata();
 				}
 
 				Handle<Mesh> meshHandle = AssetManager::Instance->GetAsset<Mesh>(assetHandle);

@@ -59,7 +59,7 @@ namespace HBL2
 		return { m_BuiltInAssets.data(), m_BuiltInAssets.size() };
 	}
 
-	Handle<Asset> AssetManager::GetBuiltInShaderAsset(BuiltInShader2 shader)
+	Handle<Asset> AssetManager::GetBuiltInShaderAsset(BuiltInShader shader)
 	{
 		return m_BuiltInShaderAssets[shader];
 	}
@@ -69,7 +69,7 @@ namespace HBL2
 		return material == BuiltInMaterial::LIT ? m_LitMaterialAsset : m_UnlitMaterialAsset;
 	}
 
-	Handle<Asset> AssetManager::GetBuiltInMeshAsset(BuiltInMesh2 mesh)
+	Handle<Asset> AssetManager::GetBuiltInMeshAsset(BuiltInMesh mesh)
 	{
 		return m_BuiltInMeshAssets[mesh];
 	}

@@ -233,7 +233,7 @@ namespace HBL2
         fout.close();
 	}
 
-	void ShaderSerializer::SerializeBindGroupResources(const ShaderDataDescriptor2&& desc)
+	void ShaderSerializer::SerializeBindGroupResources(const ShaderDataDescriptor&& desc)
 	{
         Asset* shaderAsset = AssetManager::Instance->GetAssetMetadata(m_Context);
 

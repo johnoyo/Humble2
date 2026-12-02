@@ -15,15 +15,6 @@
 
 namespace HBL2
 {
-	enum class HBL2_API BuiltInShader
-	{
-		INVALID = 0,
-		PRESENT,
-		UNLIT,
-		BLINN_PHONG,
-		PBR,
-	};
-
 	struct HBL2_API CompilationResultData
 	{
 		struct ShaderCode
@@ -45,24 +36,6 @@ namespace HBL2
 		{
 			return (vertexShaderCode.ptr != nullptr && fragmentShaderCode.ptr) || computeShaderCode.ptr != nullptr;
 		}
-	};
-
-	struct HBL2_API MaterialDataDescriptor
-	{
-		Handle<Asset> ShaderAssetHandle;
-
-		ShaderDescriptor::RenderPipeline::PackedVariant VariantHash{};
-
-		ShaderReflectionData* ReflectionData;
-		Span<const std::vector<uint8_t>> Buffers;
-		Span<const uint32_t> TextureAssets;
-	};
-
-	struct HBL2_API ShaderDataDescriptor
-	{
-		ShaderReflectionData* ReflectionData;
-		Span<const std::vector<uint8_t>> Buffers;
-		Span<const uint32_t> TextureAssets;
 	};
 
 	class HBL2_API ShaderUtilities

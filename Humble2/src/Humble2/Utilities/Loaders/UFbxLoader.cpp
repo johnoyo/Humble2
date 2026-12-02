@@ -5,6 +5,7 @@
 #include "Resources/ResourceManager.h"
 
 #include "Serialization/MaterialSerializer.h"
+#include "Serialization/MeshSerializer.h"
 
 #include "Utilities/MeshUtilities.h"
 #include "Utilities/ShaderUtilities.h"
@@ -428,7 +429,8 @@ namespace HBL2
 
         s_MaterialNameToAssetHandle.clear();
 
-        MeshSettings meshSettings = MeshUtilities::Get().DeserializeAssetMetadataFile(sourceAsset);
+        MeshSerializer serializer(sourceAsset);
+        MeshSettings meshSettings = serializer.DeserializeMetadata();
 
         uint32_t numMaterials = (uint32_t)ufbxScene->materials.count;
 

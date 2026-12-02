@@ -8,6 +8,7 @@
 
 #include "Serialization/ShaderSerializer.h"
 #include "Serialization/MaterialSerializer.h"
+#include "Serialization/MeshSerializer.h"
 
 #include "Systems/HierachySystem.h"
 #include "Systems/CameraSystem.h"
@@ -42,14 +43,14 @@ namespace HBL2
 
 		size_t registeredAssetMapBytes = FixedHashMap<UUID, Handle<Asset>>::RequiredBytes(m_Spec.Assets);
 		size_t registeredAssetPathToUUIDMap = FixedHashMap<std::filesystem::path, UUID>::RequiredBytes(m_Spec.Assets);
-		size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader2, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
-		size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh2, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
+		size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
+		size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
 
 		uint64_t bytes = ArenaLayout::Create()
 			.AddRaw(registeredAssetMapBytes, alignof(std::pair<UUID, Handle<Asset>>))
 			.AddRaw(registeredAssetPathToUUIDMap, alignof(std::pair<std::filesystem::path, UUID>))
-			.AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader2, Handle<Asset>>))
-			.AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh2, Handle<Asset>>))
+			.AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader, Handle<Asset>>))
+			.AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh, Handle<Asset>>))
 			.Add<Handle<Asset>>(m_Spec.Assets)
 			.Add<Handle<Asset>>(BuiltInAssetCount)
 			.Total();
@@ -61,8 +62,8 @@ namespace HBL2
 		m_RegisteredAssetPathToUUIDMap = FixedHashMap<std::filesystem::path, UUID>(&m_PoolArena, m_Spec.Assets);
 		m_RegisteredAssets = FixedArray<Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
 
-		m_BuiltInShaderAssets = FixedHashMap<BuiltInShader2, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
-		m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh2, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
+		m_BuiltInShaderAssets = FixedHashMap<BuiltInShader, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
+		m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
 		m_BuiltInAssets = FixedArray<Handle<Asset>>(&m_PoolArena, BuiltInAssetCount);
 
 		MeshUtilities::Initialize();
@@ -74,14 +75,16 @@ namespace HBL2
 	{
 		RegisterBuiltInShaderAssets();
 		RegisterBuiltInMaterialAssets();
-		MeshUtilities::Get().LoadBuiltInMeshes();
+		RegisterBuiltInMeshAssets();
 	}
 
 	void EditorAssetManager::CleanRT()
 	{
 		UnregisterBuiltInShaderAssets();
 		UnregisterBuiltInMaterialAssets();
-		MeshUtilities::Get().DeleteBuiltInMeshes();
+		UnregisterBuiltInMeshAssets();
+
+		m_BuiltInAssets.clear();
 	}
 
 	void EditorAssetManager::Clean()
@@ -392,8 +395,6 @@ namespace HBL2
 	{
 		WaitForAsyncJobs();
 
-		const auto& builtInMeshAssets = MeshUtilities::Get().GetBuiltInMeshAssets();
-
 		for (const auto handle : m_RegisteredAssets)
 		{
 			// Skip if is a built in material, shader or mesh asset.
@@ -402,11 +403,6 @@ namespace HBL2
 			for (const auto builtInAssetHandle : m_BuiltInAssets)
 			{
 				if (handle == builtInAssetHandle) { isBuiltInAsset = true; break; }
-			}
-
-			for (const auto meshAssetHandle : builtInMeshAssets)
-			{
-				if (handle == meshAssetHandle) { isBuiltInAsset = true; break; }
 			}
 
 			if (isBuiltInAsset)
@@ -430,15 +426,6 @@ namespace HBL2
 			Asset* asset = GetAssetMetadata(builtInAssetHandle);
 			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
 			m_RegisteredAssetMap[asset->UUID] = builtInAssetHandle;
-		}
-
-		// Reregister built-in mesh assets.
-		for (const auto meshAssetHandle : builtInMeshAssets)
-		{
-			m_RegisteredAssets.push_back(meshAssetHandle);
-			Asset* asset = GetAssetMetadata(meshAssetHandle);
-			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
-			m_RegisteredAssetMap[asset->UUID] = meshAssetHandle;
 		}
 	}
 
@@ -630,12 +617,6 @@ namespace HBL2
 	{
 		JobContext ctx;
 
-		ResourceTask<Shader> invalidShaderTask = {};
-		ResourceTask<Shader> unlitShaderTask = {};
-		ResourceTask<Shader> blinnPhongShaderTask = {};
-		ResourceTask<Shader> pbrShaderTask = {};
-		ResourceTask<Shader> shadowPrepassShaderTask = {};
-
 		// Invalid shader.
 		auto invalidShaderAssetHandle = CreateAsset({
 			.debugName = "invalid-shader-asset",
@@ -648,7 +629,7 @@ namespace HBL2
 			serializer.SerializeWithDefaultMetadata(0);
 		}
 
-		AssetManager::Instance->GetAssetAsync<Shader>(invalidShaderAssetHandle, &invalidShaderTask, &ctx);
+		AssetManager::Instance->GetAssetAsync<Shader>(invalidShaderAssetHandle, &ctx);
 
 		// Unlit shader.
 		auto unlitShaderAssetHandle = CreateAsset({
@@ -662,7 +643,7 @@ namespace HBL2
 			serializer.SerializeWithDefaultMetadata(0);
 		}
 
-		AssetManager::Instance->GetAssetAsync<Shader>(unlitShaderAssetHandle, &unlitShaderTask, &ctx);
+		AssetManager::Instance->GetAssetAsync<Shader>(unlitShaderAssetHandle, &ctx);
 
 		// Blinn-Phong shader.
 		auto blinnPhongShaderAssetHandle = CreateAsset({
@@ -676,7 +657,7 @@ namespace HBL2
 			serializer.SerializeWithDefaultMetadata(1);
 		}
 
-		AssetManager::Instance->GetAssetAsync<Shader>(blinnPhongShaderAssetHandle, &blinnPhongShaderTask, &ctx);
+		AssetManager::Instance->GetAssetAsync<Shader>(blinnPhongShaderAssetHandle, &ctx);
 
 		// PBR shader.
 		auto pbrShaderAssetHandle = CreateAsset({
@@ -690,7 +671,7 @@ namespace HBL2
 			serializer.SerializeWithDefaultMetadata(1);
 		}
 
-		AssetManager::Instance->GetAssetAsync<Shader>(pbrShaderAssetHandle, &pbrShaderTask, &ctx);
+		AssetManager::Instance->GetAssetAsync<Shader>(pbrShaderAssetHandle, &ctx);
 
 		// Shadow pre-pass shader.
 
@@ -702,10 +683,10 @@ namespace HBL2
 		m_BuiltInAssets.push_back(pbrShaderAssetHandle);
 
 		// Cache shader resource handles.
-		m_BuiltInShaderAssets[BuiltInShader2::INVALID] = invalidShaderAssetHandle;
-		m_BuiltInShaderAssets[BuiltInShader2::UNLIT] = unlitShaderAssetHandle;
-		m_BuiltInShaderAssets[BuiltInShader2::BLINN_PHONG] = blinnPhongShaderAssetHandle;
-		m_BuiltInShaderAssets[BuiltInShader2::PBR] = pbrShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::UNLIT] = unlitShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::BLINN_PHONG] = blinnPhongShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::PBR] = pbrShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -765,7 +746,153 @@ namespace HBL2
 
 	void EditorAssetManager::RegisterBuiltInMeshAssets()
 	{
+		JobContext ctx;
 
+		auto* editorAssetManager = (EditorAssetManager*)AssetManager::Instance;
+
+		// Plane
+		auto planeAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "plane-mesh-asset",
+			.filePath = "assets/meshes/plane.obj",
+			.type = AssetType::Mesh,
+		});
+
+		{
+			MeshSerializer serializer(planeAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(planeAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(planeAssetHandle, &ctx);
+
+		// Tessellated Plane
+		auto tessellatedPlaneAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "plane-mesh-asset",
+			.filePath = "assets/meshes/tessellated_plane.obj",
+			.type = AssetType::Mesh,
+		});
+
+		{
+			MeshSerializer serializer(tessellatedPlaneAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(tessellatedPlaneAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(tessellatedPlaneAssetHandle, &ctx);
+
+		// Cube
+		auto cubeAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "cube-mesh-asset",
+			.filePath = "assets/meshes/cube.obj",
+			.type = AssetType::Mesh,
+		});
+
+		{
+			MeshSerializer serializer(cubeAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(cubeAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(cubeAssetHandle, &ctx);
+
+		// Sphere
+		auto sphereAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "sphere-mesh-asset",
+			.filePath = "assets/meshes/sphere.obj",
+			.type = AssetType::Mesh,
+		});
+		
+		{
+			MeshSerializer serializer(sphereAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(sphereAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(sphereAssetHandle, &ctx);
+
+		// Cylinder
+		auto cylinderAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "cylinder-mesh-asset",
+			.filePath = "assets/meshes/cylinder.obj",
+			.type = AssetType::Mesh,
+		});
+		
+		{
+			MeshSerializer serializer(cylinderAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(cylinderAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(cylinderAssetHandle, &ctx);
+
+		// Capsule
+		auto capsuleAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "capsule-mesh-asset",
+			.filePath = "assets/meshes/capsule.obj",
+			.type = AssetType::Mesh,
+		});
+		
+		{
+			MeshSerializer serializer(capsuleAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(capsuleAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(capsuleAssetHandle, &ctx);
+
+		// Torus
+		auto torusAssetHandle = editorAssetManager->CreateAsset({
+			.debugName = "torus-mesh-asset",
+			.filePath = "assets/meshes/torus.obj",
+			.type = AssetType::Mesh,
+		});
+
+		{
+			MeshSerializer serializer(torusAssetHandle);
+			serializer.SerializeWithDefaultMetadata();
+		}
+
+		m_BuiltInAssets.push_back(torusAssetHandle);
+		AssetManager::Instance->GetAssetAsync<Mesh>(torusAssetHandle, &ctx);
+
+		// Cache mesh resource handles.
+		m_BuiltInMeshAssets[BuiltInMesh::PLANE] = planeAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::TESSELATED_PLANE] = tessellatedPlaneAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::CUBE] = cubeAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::SPHERE] = sphereAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::CYLINDER] = cylinderAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::CAPSULE] = capsuleAssetHandle;
+		m_BuiltInMeshAssets[BuiltInMesh::TORUS] = torusAssetHandle;
+
+		// Wait for all mesh loading jobs to be completed before proceeding.
+		AssetManager::Instance->WaitForAsyncJobs(&ctx);
+	}
+
+	void EditorAssetManager::UnregisterBuiltInMeshAssets()
+	{
+		for (auto& [meshType, meshAssetHandle] : m_BuiltInMeshAssets)
+		{
+			auto meshHandle = GetAsset<Mesh>(meshAssetHandle);
+
+			Mesh* mesh = ResourceManager::Instance->GetMesh(meshHandle);
+
+			if (mesh != nullptr)
+			{
+				for (auto& meshPart : mesh->Meshes)
+				{
+					ResourceManager::Instance->DeleteBuffer(meshPart.IndexBuffer);
+
+					for (const auto vertexBuffer : meshPart.VertexBuffers)
+					{
+						ResourceManager::Instance->DeleteBuffer(vertexBuffer);
+					}
+				}
+			}
+
+			ResourceManager::Instance->DeleteMesh(meshHandle);
+		}
+
+		m_BuiltInMeshAssets.clear();
 	}
 
 	/// Create methods
@@ -1440,7 +1567,7 @@ namespace HBL2
 			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, could not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
 			stream.close();
 
-			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader2::INVALID]);
+			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader::INVALID]);
 		}
 
 		// Retrieve shader bind group.
@@ -2387,7 +2514,7 @@ namespace HBL2
 		{
 			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, could not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
 			stream.close();
-			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader2::INVALID]);
+			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader::INVALID]);
 		}
 
 		// Retrieve shader bind group.

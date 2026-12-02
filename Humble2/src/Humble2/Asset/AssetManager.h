@@ -49,7 +49,7 @@ namespace HBL2
 		StaticFunction<void(Handle<T>), 64> m_MainThreadCallback;
 	};
 
-	enum class HBL2_API BuiltInShader2 : uint16_t
+	enum class HBL2_API BuiltInShader : uint16_t
 	{
 		NONE = 0,
 		INVALID,
@@ -67,7 +67,7 @@ namespace HBL2
 		UNLIT,
 	};
 
-	enum class HBL2_API BuiltInMesh2 : uint16_t
+	enum class HBL2_API BuiltInMesh : uint16_t
 	{
 		NONE = 0,
 		PLANE,
@@ -102,9 +102,9 @@ namespace HBL2
 		const AssetManagerSpecification GetUsageStats();
 
 		const Span<const Handle<Asset>> GetBuiltInAssets() const;
-		Handle<Asset> GetBuiltInShaderAsset(BuiltInShader2 shader);
+		Handle<Asset> GetBuiltInShaderAsset(BuiltInShader shader);
 		Handle<Asset> GetBuiltInMaterialAsset(BuiltInMaterial material);
-		Handle<Asset> GetBuiltInMeshAsset(BuiltInMesh2 mesh);
+		Handle<Asset> GetBuiltInMeshAsset(BuiltInMesh mesh);
 
 		Handle<Asset> CreateMemoryOnlyAsset(const MemoryOnlyAssetDescriptor&& desc);
 		void DeleteAsset(Handle<Asset> handle);
@@ -280,8 +280,8 @@ namespace HBL2
 		FixedArray<Handle<Asset>> m_RegisteredAssets;
 
 		FixedArray<Handle<Asset>> m_BuiltInAssets;
-		FixedHashMap<BuiltInShader2, Handle<Asset>> m_BuiltInShaderAssets;
-		FixedHashMap<BuiltInMesh2, Handle<Asset>> m_BuiltInMeshAssets;
+		FixedHashMap<BuiltInShader, Handle<Asset>> m_BuiltInShaderAssets;
+		FixedHashMap<BuiltInMesh, Handle<Asset>> m_BuiltInMeshAssets;
 		Handle<Asset> m_LitMaterialAsset;
 		Handle<Asset> m_UnlitMaterialAsset;
 

@@ -51,7 +51,7 @@ namespace HBL2
         fout.close();
 	}
 
-	void MaterialSerializer::Serialize(const MaterialDataDescriptor2 && desc)
+	void MaterialSerializer::Serialize(const MaterialDataDescriptor&& desc)
 	{
         const auto& path = HBL2::Project::GetAssetFileSystemPath(AssetManager::Instance->GetAssetMetadata(m_Context)->FilePath);
 

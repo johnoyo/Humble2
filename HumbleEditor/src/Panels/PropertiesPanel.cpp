@@ -3,11 +3,9 @@
 #include "Script/BuildEngine.h"
 #include "ImGui/ImGuiRenderer.h"
 #include "Systems/EditorPanelSystem.h"
-
 #include "Platform/PlatformManager.h"
 
 #include "UI/UserInterfaceUtilities.h"
-
 #include "Utilities/PrefabUtilities.h"
 #include "Serialization/ShaderSerializer.h"
 #include "Serialization/MaterialSerializer.h"
@@ -360,7 +358,8 @@ namespace HBL2::Editor
 
 						if (assetHandle.IsValid())
 						{
-							MeshUtilities::Get().CreateMeshMetadataFile(assetHandle);
+							MeshSerializer serializer(assetHandle);
+							serializer.SerializeWithDefaultMetadata();
 						}
 
 						mesh.Mesh = assetHandle;
@@ -409,7 +408,8 @@ namespace HBL2::Editor
 
 						if (assetHandle.IsValid())
 						{
-							MeshUtilities::Get().CreateMeshMetadataFile(assetHandle);
+							MeshSerializer serializer(assetHandle);
+							serializer.SerializeWithDefaultMetadata();
 						}
 
 						mesh.Mesh = assetHandle;
@@ -2705,7 +2705,8 @@ namespace HBL2::Editor
 		{
 			m_ReimportMesh = false;
 
-			m_MeshSettings = MeshUtilities::Get().DeserializeAssetMetadataFile(m_Owner->m_SelectedAsset.Get());
+			MeshSerializer serializer(m_Owner->m_SelectedAsset.Get());
+			m_MeshSettings = serializer.DeserializeMetadata();
 		}
 
         if (ImGui::Checkbox("Preserve Hierachy", &m_MeshSettings.PreserveHierachy))
@@ -2730,7 +2731,8 @@ namespace HBL2::Editor
 		{
 			if (m_IsAssetDirty)
 			{
-				MeshUtilities::Get().SerializeAssetMetadataFile(m_Owner->m_SelectedAsset.Get(), m_MeshSettings);
+				MeshSerializer serializer(m_Owner->m_SelectedAsset.Get());
+				serializer.SerializeMetadata(m_MeshSettings);
 			}
 
 			m_IsAssetDirty = false;

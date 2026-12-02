@@ -12,6 +12,7 @@
 #include "Utilities/FileDialogs.h"
 
 #include "Serialization/MaterialSerializer.h"
+#include "Serialization/MeshSerializer.h"
 
 #include <stb_image/stb_image_write.h>
 
@@ -865,7 +866,8 @@ namespace HBL2
 		auto* editorAssetManager = (EditorAssetManager*)AssetManager::Instance;
 
 		// Load the mesh settings.
-		MeshSettings meshSettings = MeshUtilities::Get().DeserializeAssetMetadataFile(sourceAsset);
+		MeshSerializer serializer(sourceAsset);
+		MeshSettings meshSettings = serializer.DeserializeMetadata();
 
 		s_MaterialNameToAssetHandle.clear();
 

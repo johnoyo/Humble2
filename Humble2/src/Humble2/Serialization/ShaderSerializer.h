@@ -7,7 +7,7 @@
 
 namespace HBL2
 {
-	struct HBL2_API ShaderDataDescriptor2
+	struct HBL2_API ShaderDataDescriptor
 	{
 		ShaderReflectionData* ReflectionData;
 		Span<const std::vector<uint8_t>> Buffers;
@@ -20,7 +20,7 @@ namespace HBL2
 		ShaderSerializer(Handle<Asset> shaderAsset);
 
 		void SerializeWithDefaultMetadata(uint32_t shaderType);
-		void SerializeBindGroupResources(const ShaderDataDescriptor2&& desc);
+		void SerializeBindGroupResources(const ShaderDataDescriptor&& desc);
 		void SerializeNewVariant(const ShaderDescriptor::RenderPipeline::PackedVariant& newVariant);
 
 	private:

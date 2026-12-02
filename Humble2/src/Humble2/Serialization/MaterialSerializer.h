@@ -7,7 +7,7 @@
 
 namespace HBL2
 {
-	struct HBL2_API MaterialDataDescriptor2
+	struct HBL2_API MaterialDataDescriptor
 	{
 		Handle<Asset> ShaderAssetHandle;
 
@@ -24,7 +24,7 @@ namespace HBL2
 		MaterialSerializer(Handle<Asset> materialAsset);
 
 		void SerializeMetadata(uint32_t materialType, bool autoImported = false);
-		void Serialize(const MaterialDataDescriptor2&& desc);
+		void Serialize(const MaterialDataDescriptor&& desc);
 		void SerializeShaderResourceAsset(Handle<Asset> shaderAssetHandle);
 
 	private:

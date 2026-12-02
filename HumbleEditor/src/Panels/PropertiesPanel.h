@@ -8,6 +8,8 @@
 #include "Utilities/SlangReflection.h"
 #include "Utilities/Collections/StaticArray.h"
 
+#include "Serialization/MeshSerializer.h"
+
 namespace HBL2::Editor
 {
 	class PropertiesPanel final : public EditorPanel
