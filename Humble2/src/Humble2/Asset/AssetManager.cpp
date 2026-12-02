@@ -54,6 +54,26 @@ namespace HBL2
 		return currentSpec;
 	}
 
+	const Span<const Handle<Asset>> AssetManager::GetBuiltInAssets() const
+	{
+		return { m_BuiltInAssets.data(), m_BuiltInAssets.size() };
+	}
+
+	Handle<Asset> AssetManager::GetBuiltInShaderAsset(BuiltInShader2 shader)
+	{
+		return m_BuiltInShaderAssets[shader];
+	}
+
+	Handle<Asset> AssetManager::GetBuiltInMaterialAsset(BuiltInMaterial material)
+	{
+		return material == BuiltInMaterial::LIT ? m_LitMaterialAsset : m_UnlitMaterialAsset;
+	}
+
+	Handle<Asset> AssetManager::GetBuiltInMeshAsset(BuiltInMesh2 mesh)
+	{
+		return m_BuiltInMeshAssets[mesh];
+	}
+
 	Handle<Asset> AssetManager::CreateMemoryOnlyAsset(const MemoryOnlyAssetDescriptor&& desc)
 	{
 		Handle<Asset> handle = m_AssetPool.Insert(Asset(std::forward<const MemoryOnlyAssetDescriptor>(desc)));

@@ -79,18 +79,8 @@ namespace HBL2
 		CompilationResultData Compile(const std::string& shaderFilePath, ShaderReflectionData* outReflectionData, bool attachLightingModules, bool forceRecompile = false);
 		bool Reflect(const std::string& shaderFilePath, ShaderReflectionData* outReflectionData, bool attachLightingModules);
 
-		void LoadBuiltInShaders();
-		void DeleteBuiltInShaders();
-
 		void LoadBuiltInMaterials();
 		void DeleteBuiltInMaterials();
-
-		Handle<Shader> GetBuiltInShader(BuiltInShader shader) { return m_Shaders[shader]; }
-		const Span<const Handle<Asset>> GetBuiltInShaderAssets() const { return { m_ShaderAssets.data(), m_ShaderAssets.size() }; }
-
-		void CreateShaderMetadataFile(Handle<Asset> handle, uint32_t shaderType);
-		void UpdateShaderBindGroupResourcesAssetFile(Handle<Asset> handle, const ShaderDataDescriptor&& desc);
-		void UpdateShaderVariantMetadataFile(UUID shaderUUID, const ShaderDescriptor::RenderPipeline::PackedVariant& newVariant);
 
 		void CreateMaterialMetadataFile(Handle<Asset> handle, uint32_t materialType, bool autoImported = false);
 		void CreateMaterialAssetFile(Handle<Asset> handle, const MaterialDataDescriptor&& desc);
@@ -112,9 +102,6 @@ namespace HBL2
 	private:
 		PoolReservation* m_Reservation = nullptr;
 		Arena m_Arena;
-
-		HMap<BuiltInShader, Handle<Shader>> m_Shaders = MakeEmptyHMap<BuiltInShader, Handle<Shader>>();
-		DArray<Handle<Asset>> m_ShaderAssets = MakeEmptyDArray<Handle<Asset>>();
 
 		static ShaderUtilities* s_Instance;
 	};

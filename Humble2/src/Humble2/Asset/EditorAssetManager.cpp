@@ -6,6 +6,8 @@
 #include "Utilities/Collections/StaticDArray.h"
 #include "Utilities/PrefabUtilities.h"
 
+#include "Serialization/ShaderSerializer.h"
+
 #include "Systems/HierachySystem.h"
 #include "Systems/CameraSystem.h"
 #include "Systems/AnimationSystem.h"
@@ -29,17 +31,26 @@ namespace HBL2
 
 	void EditorAssetManager::Initialize(const AssetManagerSpecification& spec)
 	{
+		constexpr uint32_t BuiltInShaderAssetCount = 32;
+		constexpr uint32_t BuiltInMeshAssetCount = 32;
+		constexpr uint32_t BuiltInAssetCount = 64;
+
 		m_Spec = spec;
 
 		m_AssetPool.Initialize(m_Spec.Assets);
 
 		size_t registeredAssetMapBytes = FixedHashMap<UUID, Handle<Asset>>::RequiredBytes(m_Spec.Assets);
 		size_t registeredAssetPathToUUIDMap = FixedHashMap<std::filesystem::path, UUID>::RequiredBytes(m_Spec.Assets);
+		size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader2, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
+		size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh2, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
 
 		uint64_t bytes = ArenaLayout::Create()
 			.AddRaw(registeredAssetMapBytes, alignof(std::pair<UUID, Handle<Asset>>))
 			.AddRaw(registeredAssetPathToUUIDMap, alignof(std::pair<std::filesystem::path, UUID>))
+			.AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader2, Handle<Asset>>))
+			.AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh2, Handle<Asset>>))
 			.Add<Handle<Asset>>(m_Spec.Assets)
+			.Add<Handle<Asset>>(BuiltInAssetCount)
 			.Total();
 
 		m_Reservation = Allocator::Arena.Reserve("AssetManagerPool", bytes);
@@ -49,6 +60,10 @@ namespace HBL2
 		m_RegisteredAssetPathToUUIDMap = FixedHashMap<std::filesystem::path, UUID>(&m_PoolArena, m_Spec.Assets);
 		m_RegisteredAssets = FixedArray<Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
 
+		m_BuiltInShaderAssets = FixedHashMap<BuiltInShader2, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
+		m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh2, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
+		m_BuiltInAssets = FixedArray<Handle<Asset>>(&m_PoolArena, BuiltInAssetCount);
+
 		MeshUtilities::Initialize();
 		PrefabUtilities::Initialize();
 		ShaderUtilities::Initialize();
@@ -56,14 +71,14 @@ namespace HBL2
 
 	void EditorAssetManager::InitializeRT()
 	{
-		ShaderUtilities::Get().LoadBuiltInShaders();
+		RegisterBuiltInShaderAssets();
 		ShaderUtilities::Get().LoadBuiltInMaterials();
 		MeshUtilities::Get().LoadBuiltInMeshes();
 	}
 
 	void EditorAssetManager::CleanRT()
 	{
-		ShaderUtilities::Get().DeleteBuiltInShaders();
+		UnregisterBuiltInShaderAssets();
 		ShaderUtilities::Get().DeleteBuiltInMaterials();
 		MeshUtilities::Get().DeleteBuiltInMeshes();
 	}
@@ -376,7 +391,6 @@ namespace HBL2
 	{
 		WaitForAsyncJobs();
 
-		const auto& builtInShaderAssets = ShaderUtilities::Get().GetBuiltInShaderAssets();
 		const auto& builtInMeshAssets = MeshUtilities::Get().GetBuiltInMeshAssets();
 
 		for (const auto handle : m_RegisteredAssets)
@@ -384,9 +398,9 @@ namespace HBL2
 			// Skip if is a built in material, shader or mesh asset.
 			bool isBuiltInAsset = false;
 
-			for (const auto shaderAssetHandle : builtInShaderAssets)
+			for (const auto builtInAssetHandle : m_BuiltInAssets)
 			{
-				if (handle == shaderAssetHandle) { isBuiltInAsset = true; break; }
+				if (handle == builtInAssetHandle) { isBuiltInAsset = true; break; }
 			}
 
 			for (const auto meshAssetHandle : builtInMeshAssets)
@@ -412,12 +426,12 @@ namespace HBL2
 		m_RegisteredAssetMap.clear();
 
 		// Reregister built-in shader assets.
-		for (const auto shaderAssetHandle : builtInShaderAssets)
+		for (const auto builtInAssetHandle : m_BuiltInAssets)
 		{
-			m_RegisteredAssets.push_back(shaderAssetHandle);
-			Asset* asset = GetAssetMetadata(shaderAssetHandle);
+			m_RegisteredAssets.push_back(builtInAssetHandle);
+			Asset* asset = GetAssetMetadata(builtInAssetHandle);
 			m_RegisteredAssetPathToUUIDMap[asset->FilePath] = asset->UUID;
-			m_RegisteredAssetMap[asset->UUID] = shaderAssetHandle;
+			m_RegisteredAssetMap[asset->UUID] = builtInAssetHandle;
 		}
 
 		// Reregister built-in mesh assets.
@@ -632,21 +646,133 @@ namespace HBL2
 		return assetUUID;
 	}
 
+	void EditorAssetManager::RegisterBuiltInShaderAssets()
+	{
+		JobContext ctx;
+
+		ResourceTask<Shader> invalidShaderTask = {};
+		ResourceTask<Shader> unlitShaderTask = {};
+		ResourceTask<Shader> blinnPhongShaderTask = {};
+		ResourceTask<Shader> pbrShaderTask = {};
+		ResourceTask<Shader> shadowPrepassShaderTask = {};
+
+		// Invalid shader.
+		auto invalidShaderAssetHandle = CreateAsset({
+			.debugName = "invalid-shader-asset",
+			.filePath = "assets/shaders/invalid.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(invalidShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(0);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(invalidShaderAssetHandle, &invalidShaderTask, &ctx);
+
+		// Unlit shader.
+		auto unlitShaderAssetHandle = CreateAsset({
+			.debugName = "unlit-shader-asset",
+			.filePath = "assets/shaders/unlit.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(unlitShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(0);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(unlitShaderAssetHandle, &unlitShaderTask, &ctx);
+
+		// Blinn-Phong shader.
+		auto blinnPhongShaderAssetHandle = CreateAsset({
+			.debugName = "blinn-phong-shader-asset",
+			.filePath = "assets/shaders/blinn-phong.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(blinnPhongShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(1);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(blinnPhongShaderAssetHandle, &blinnPhongShaderTask, &ctx);
+
+		// PBR shader.
+		auto pbrShaderAssetHandle = CreateAsset({
+			.debugName = "pbr-shader-asset",
+			.filePath = "assets/shaders/pbr.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(pbrShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(1);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(pbrShaderAssetHandle, &pbrShaderTask, &ctx);
+
+		// Shadow pre-pass shader.
+
+
+		// Cache shader asset handles.
+		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
+		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
+		m_BuiltInAssets.push_back(blinnPhongShaderAssetHandle);
+		m_BuiltInAssets.push_back(pbrShaderAssetHandle);
+
+		// Cache shader resource handles.
+		m_BuiltInShaderAssets[BuiltInShader2::INVALID] = invalidShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader2::UNLIT] = unlitShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader2::BLINN_PHONG] = blinnPhongShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader2::PBR] = pbrShaderAssetHandle;
+
+		// Wait for all shader loading jobs to be completed before proceeding.
+		AssetManager::Instance->WaitForAsyncJobs(&ctx);
+	}
+
+	void EditorAssetManager::UnregisterBuiltInShaderAssets()
+	{
+		for (auto& [shaderType, shaderAssetHandle] : m_BuiltInShaderAssets)
+		{
+			auto shaderHandle = GetAsset<Shader>(shaderAssetHandle);
+			ResourceManager::Instance->DeleteShader(shaderHandle);
+		}
+
+		m_BuiltInShaderAssets.clear();
+	}
+
+	void EditorAssetManager::RegisterBuiltInMaterialAssets()
+	{
+
+	}
+
+	void EditorAssetManager::RegisterBuiltInMeshAssets()
+	{
+
+	}
+
 	/// Create methods
 
 	void EditorAssetManager::CreateTextureMetadata(Asset* asset)
 	{
-		const auto& path = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& filePath = path.string() + ".hbltexture";
+		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
+		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
+		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
+		const auto& metaFilePath = path.string() + ".hbltexture";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(filePath))
+		if (std::filesystem::exists(metaFilePath))
 		{
-			std::ifstream stream(filePath);
+			std::ifstream stream(metaFilePath);
 
 			if (!stream.is_open())
 			{
-				HBL2_CORE_ERROR("Texture metadata file not found: {0}", filePath);
+				HBL2_CORE_ERROR("Texture metadata file not found: {0}", metaFilePath);
 				return;
 			}
 
@@ -697,6 +823,10 @@ namespace HBL2
 		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
         const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
 		const auto& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
 		const auto& metaFilePath = path.string() + ".hblshader";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
@@ -757,6 +887,10 @@ namespace HBL2
 		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
         const auto& workingDirectory = Project::GetProjectDirectory().parent_path();
 		const auto& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
 		const auto& metaFilePath = path.string() + ".hblmat";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
@@ -804,6 +938,10 @@ namespace HBL2
 		const auto& assetFilePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
         const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
 		const auto& path = std::filesystem::exists(assetFilePath) ? assetFilePath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
 		const auto& metaFilePath = path.string() + ".hblmesh";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
@@ -861,8 +999,14 @@ namespace HBL2
 
 	void EditorAssetManager::CreateSceneMetadata(Asset* asset)
 	{
-		const auto& filePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& metaFilePath = filePath.string() + ".hblscene";
+		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
+		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
+		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
+		const auto& metaFilePath = path.string() + ".hblscene";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
 		if (std::filesystem::exists(metaFilePath))
@@ -901,11 +1045,11 @@ namespace HBL2
 		}
 
 		// Ensure parent path exists.
-		if (!std::filesystem::exists(filePath.parent_path()))
+		if (!std::filesystem::exists(path.parent_path()))
 		{
 			try
 			{
-				std::filesystem::create_directories(filePath.parent_path());
+				std::filesystem::create_directories(path.parent_path());
 			}
 			catch (std::exception& e)
 			{
@@ -919,8 +1063,14 @@ namespace HBL2
 
 	void EditorAssetManager::CreateScriptMetadata(Asset* asset)
 	{
-		const auto& filePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& metaFilePath = filePath.string() + ".hblscript";
+		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
+		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
+		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
+		const auto& metaFilePath = path.string() + ".hblscript";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
 		if (std::filesystem::exists(metaFilePath))
@@ -959,11 +1109,11 @@ namespace HBL2
 		}
 
 		// Ensure parent path exists.
-		if (!std::filesystem::exists(filePath.parent_path()))
+		if (!std::filesystem::exists(path.parent_path()))
 		{
 			try
 			{
-				std::filesystem::create_directories(filePath.parent_path());
+				std::filesystem::create_directories(path.parent_path());
 			}
 			catch (std::exception& e)
 			{
@@ -977,8 +1127,14 @@ namespace HBL2
 
 	void EditorAssetManager::CreateSoundMetadata(Asset* asset)
 	{
-		const auto& filePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& metaFilePath = filePath.string() + ".hblsound";
+		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
+		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
+		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
+		const auto& metaFilePath = path.string() + ".hblsound";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
 		if (std::filesystem::exists(metaFilePath))
@@ -1017,11 +1173,11 @@ namespace HBL2
 		}
 
 		// Ensure parent path exists.
-		if (!std::filesystem::exists(filePath.parent_path()))
+		if (!std::filesystem::exists(path.parent_path()))
 		{
 			try
 			{
-				std::filesystem::create_directories(filePath.parent_path());
+				std::filesystem::create_directories(path.parent_path());
 			}
 			catch (std::exception& e)
 			{
@@ -1035,8 +1191,14 @@ namespace HBL2
 
 	void EditorAssetManager::CreatePrefabMetadata(Asset* asset)
 	{
-		const auto& filePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& metaFilePath = filePath.string() + ".hblprefab";
+		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
+		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
+		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+
+		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
+		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+
+		const auto& metaFilePath = path.string() + ".hblprefab";
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
 		if (std::filesystem::exists(metaFilePath))
@@ -1075,11 +1237,11 @@ namespace HBL2
 		}
 
 		// Ensure parent path exists.
-		if (!std::filesystem::exists(filePath.parent_path()))
+		if (!std::filesystem::exists(path.parent_path()))
 		{
 			try
 			{
-				std::filesystem::create_directories(filePath.parent_path());
+				std::filesystem::create_directories(path.parent_path());
 			}
 			catch (std::exception& e)
 			{
@@ -1261,7 +1423,8 @@ namespace HBL2
 		{
 			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, could not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
 			stream.close();
-			return ShaderUtilities::Get().GetBuiltInShader(BuiltInShader::INVALID);
+
+			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader2::INVALID]);
 		}
 
 		// Retrieve shader bind group.
@@ -1763,24 +1926,27 @@ namespace HBL2
 				});
 			}
 
-			const auto& builtInShaderAssets = ShaderUtilities::Get().GetBuiltInShaderAssets();
-
-			for (const auto shaderAssetHandle : builtInShaderAssets)
+			for (const auto builtInAssetHandle : m_BuiltInAssets)
 			{
-				Asset* shaderAsset = AssetManager::Instance->GetAssetMetadata(shaderAssetHandle);
+				Asset* shaderAsset = AssetManager::Instance->GetAssetMetadata(builtInAssetHandle);
 
-				if (shaderHandle.Pack() == shaderAsset->Indentifier)
+				if (shaderHandle.Pack() == shaderAsset->Indentifier && shaderAsset->Type == AssetType::Shader)
 				{
 					shaderUUID = shaderAsset->UUID;
 					break;
 				}
 			}
 
+			HBL2_CORE_ASSERT(shaderAssetHandle.IsValid(), "Error while trying to load shader of material!");
 			HBL2_CORE_ASSERT(shaderHandle.IsValid(), "Error while trying to load shader of material!");
 			HBL2_CORE_ASSERT(shaderUUID != 0, "Error while trying to load shader of material!");
 
+			// Add variant to variant cache.
 			ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, variantDesc);
-			ShaderUtilities::Get().UpdateShaderVariantMetadataFile(shaderUUID, variantDesc);
+
+			// Serialize variant to disk.
+			ShaderSerializer serializer(shaderAssetHandle);
+			serializer.SerializeNewVariant(variantDesc);
 
 			const std::string& materialName = asset->FilePath.filename().stem().string();
 			uint32_t dynamicUniformBufferRange = (type == 0 ? sizeof(PerDrawDataSprite) : sizeof(PerDrawData));
@@ -2205,7 +2371,7 @@ namespace HBL2
 		{
 			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, could not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
 			stream.close();
-			return ShaderUtilities::Get().GetBuiltInShader(BuiltInShader::INVALID);
+			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader2::INVALID]);
 		}
 
 		// Retrieve shader bind group.
@@ -2790,10 +2956,15 @@ namespace HBL2
 			}
 
 			UUID shaderUUID = materialProperties["Shader"].as<UUID>();
-			Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(shaderUUID);
 
+			// Add variant to variant cache.
+			Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(shaderUUID);
 			ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, mat->VariantHash);
-			ShaderUtilities::Get().UpdateShaderVariantMetadataFile(shaderUUID, mat->VariantHash);
+
+			// Serialize variant to disk.
+			Handle<Asset> shaderAssetHandle = GetHandleFromUUID(shaderUUID);
+			ShaderSerializer serializer(shaderAssetHandle);
+			serializer.SerializeNewVariant(mat->VariantHash);
 		}
 
 		ioStream.seekg(0, std::ios::beg);

@@ -49,6 +49,36 @@ namespace HBL2
 		StaticFunction<void(Handle<T>), 64> m_MainThreadCallback;
 	};
 
+	enum class HBL2_API BuiltInShader2 : uint16_t
+	{
+		NONE = 0,
+		INVALID,
+		PRESENT,
+		UNLIT,
+		BLINN_PHONG,
+		PBR,
+		SHADOW_MAPPING_PRE_PASS,
+	};
+
+	enum class HBL2_API BuiltInMaterial : uint16_t
+	{
+		NONE = 0,
+		LIT = 0,
+		UNLIT,
+	};
+
+	enum class HBL2_API BuiltInMesh2 : uint16_t
+	{
+		NONE = 0,
+		PLANE,
+		TESSELATED_PLANE,
+		CUBE,
+		SPHERE,
+		CYLINDER,
+		CAPSULE,
+		TORUS,
+	};
+
 	struct AssetManagerSpecification
 	{
 		uint32_t Assets = 1024;
@@ -70,6 +100,11 @@ namespace HBL2
 
 		const AssetManagerSpecification& GetSpec() const;
 		const AssetManagerSpecification GetUsageStats();
+
+		const Span<const Handle<Asset>> GetBuiltInAssets() const;
+		Handle<Asset> GetBuiltInShaderAsset(BuiltInShader2 shader);
+		Handle<Asset> GetBuiltInMaterialAsset(BuiltInMaterial material);
+		Handle<Asset> GetBuiltInMeshAsset(BuiltInMesh2 mesh);
 
 		Handle<Asset> CreateMemoryOnlyAsset(const MemoryOnlyAssetDescriptor&& desc);
 		void DeleteAsset(Handle<Asset> handle);
@@ -243,6 +278,12 @@ namespace HBL2
 
 		FixedHashMap<UUID, Handle<Asset>> m_RegisteredAssetMap;
 		FixedArray<Handle<Asset>> m_RegisteredAssets;
+
+		FixedArray<Handle<Asset>> m_BuiltInAssets;
+		FixedHashMap<BuiltInShader2, Handle<Asset>> m_BuiltInShaderAssets;
+		FixedHashMap<BuiltInMesh2, Handle<Asset>> m_BuiltInMeshAssets;
+		Handle<Asset> m_LitMaterialAsset;
+		Handle<Asset> m_UnlitMaterialAsset;
 
 		moodycamel::ConcurrentQueue<StaticFunction<void(void), 128>> m_MainThreadCallbacks;
 		moodycamel::ConcurrentQueue<StaticFunction<void(void), 64>> m_AssetDeleteCallbacks;

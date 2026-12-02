@@ -168,6 +168,11 @@ namespace HBL2
 	private:
 		uint32_t ReloadAsset(Handle<Asset> handle);
 
+		void RegisterBuiltInShaderAssets();
+		void UnregisterBuiltInShaderAssets();
+		void RegisterBuiltInMaterialAssets();
+		void RegisterBuiltInMeshAssets();
+
 		void CreateTextureMetadata(Asset* asset);
 		void CreateShaderMetadata(Asset* asset);
 		void CreateMaterialMetadata(Asset* asset);

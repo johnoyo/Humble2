@@ -9,6 +9,8 @@
 #include "Utilities/FileDialogs.h"
 #include "Prefab/PrefabSerializer.h"
 
+#include "Serialization/ShaderSerializer.h"
+
 namespace HBL2::Editor
 {
 	ContentBrowserPanel::ContentBrowserPanel(const std::string& name, EditorPanelSystem* owner)
@@ -781,7 +783,8 @@ namespace HBL2::Editor
 
 				if (shaderAssetHandle.IsValid())
 				{
-					ShaderUtilities::Get().CreateShaderMetadataFile(shaderAssetHandle, m_SelectedShaderType);
+					ShaderSerializer serializer(shaderAssetHandle);
+					serializer.SerializeWithDefaultMetadata(m_SelectedShaderType);
 				}
 
 				m_OpenShaderSetupPopup = false;

@@ -362,13 +362,13 @@ namespace HBL2
 	{
 		if (!isPBR)
 		{
-			auto shaderAssetHandles = ShaderUtilities::Get().GetBuiltInShaderAssets();
-			auto blinnPhongHandle = ShaderUtilities::Get().GetBuiltInShader(BuiltInShader::BLINN_PHONG);
+			auto shaderAssetHandles = AssetManager::Instance->GetBuiltInAssets();
+			auto blinnPhongHandle = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader2::BLINN_PHONG);
 
 			for (auto h : shaderAssetHandles)
 			{
 				Asset* asset = AssetManager::Instance->GetAssetMetadata(h);
-				if (asset != nullptr && asset->Indentifier == blinnPhongHandle.Pack())
+				if (asset != nullptr && asset->Indentifier == blinnPhongHandle.Pack() && asset->Type == AssetType::Shader)
 				{
 					shaderAssetHandle = h;
 					break;
@@ -377,13 +377,13 @@ namespace HBL2
 		}
 		else
 		{
-			auto shaderAssetHandles = ShaderUtilities::Get().GetBuiltInShaderAssets();
-			auto pbrHandle = ShaderUtilities::Get().GetBuiltInShader(BuiltInShader::PBR);
+			auto shaderAssetHandles = AssetManager::Instance->GetBuiltInAssets();
+			auto pbrHandle = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader2::PBR);
 
 			for (auto h : shaderAssetHandles)
 			{
 				Asset* asset = AssetManager::Instance->GetAssetMetadata(h);
-				if (asset != nullptr && asset->Indentifier == pbrHandle.Pack())
+				if (asset != nullptr && asset->Indentifier == pbrHandle.Pack() && asset->Type == AssetType::Shader)
 				{
 					shaderAssetHandle = h;
 					break;

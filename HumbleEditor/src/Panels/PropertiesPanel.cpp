@@ -9,6 +9,7 @@
 #include "UI/UserInterfaceUtilities.h"
 
 #include "Utilities/PrefabUtilities.h"
+#include "Serialization/ShaderSerializer.h"
 
 #include "Inspectors/LinkEditor.h"
 #include "Inspectors/CameraEditor.h"
@@ -1588,7 +1589,9 @@ namespace HBL2::Editor
 			{
 				if (m_ShaderNeedsReimport || m_ShaderBindGroupNeedsReimport)
 				{
-					ShaderUtilities::Get().UpdateShaderBindGroupResourcesAssetFile(m_Owner->m_SelectedAsset.Get(), {
+					ShaderSerializer serializer(m_Owner->m_SelectedAsset.Get());
+
+					serializer.SerializeBindGroupResources({
 						.ReflectionData = &m_ShaderReflectionData,
 						.Buffers = { m_ShaderUniformBufferData.data(), m_ShaderUniformBufferData.size() },
 						.TextureAssets = { m_ShaderUniformTextureData.data(), m_ShaderUniformTextureData.size() },

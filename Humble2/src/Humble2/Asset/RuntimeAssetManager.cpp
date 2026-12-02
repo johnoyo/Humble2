@@ -21,16 +21,25 @@ namespace HBL2
 {
     void RuntimeAssetManager::Initialize(const AssetManagerSpecification& spec)
     {
+        constexpr uint32_t BuiltInShaderAssetCount = 32;
+        constexpr uint32_t BuiltInMeshAssetCount = 32;
+        constexpr uint32_t BuiltInAssetCount = 64;
+
         m_Spec = spec;
 
         m_AssetPool.Initialize(m_Spec.Assets);
 
         size_t registeredAssetMapBytes = FixedHashMap<UUID, Handle<Asset>>::RequiredBytes(m_Spec.Assets);
         size_t assetPackAssetsMapBytes = FixedHashMap<UUID, AssetPack::AssetInfo>::RequiredBytes(m_Spec.Assets);
+        size_t builtInShaderAssetsMap = FixedHashMap<BuiltInShader2, Handle<Asset>>::RequiredBytes(BuiltInShaderAssetCount);
+        size_t builtInMeshAssetsMap = FixedHashMap<BuiltInMesh2, Handle<Asset>>::RequiredBytes(BuiltInMeshAssetCount);
 
         uint64_t bytes = ArenaLayout::Create()
             .AddRaw(registeredAssetMapBytes, alignof(std::pair<UUID, Handle<Asset>>))
+            .AddRaw(builtInShaderAssetsMap, alignof(std::pair<BuiltInShader2, Handle<Asset>>))
+            .AddRaw(builtInMeshAssetsMap, alignof(std::pair<BuiltInMesh2, Handle<Asset>>))
             .Add<Handle<Asset>>(m_Spec.Assets)
+            .Add<Handle<Asset>>(BuiltInAssetCount)
             .AddRaw(assetPackAssetsMapBytes, alignof(std::pair<UUID, AssetPack::AssetInfo>))
             .Total();
 
@@ -39,6 +48,10 @@ namespace HBL2
 
         m_RegisteredAssetMap = FixedHashMap<UUID, Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
         m_RegisteredAssets = FixedArray<Handle<Asset>>(&m_PoolArena, m_Spec.Assets);
+
+        m_BuiltInShaderAssets = FixedHashMap<BuiltInShader2, Handle<Asset>>(&m_PoolArena, BuiltInShaderAssetCount);
+        m_BuiltInMeshAssets = FixedHashMap<BuiltInMesh2, Handle<Asset>>(&m_PoolArena, BuiltInMeshAssetCount);
+        m_BuiltInAssets = FixedArray<Handle<Asset>>(&m_PoolArena, BuiltInAssetCount);
 
         m_AssetPack.Assets = FixedHashMap<UUID, AssetPack::AssetInfo>(&m_PoolArena, m_Spec.Assets);
 
