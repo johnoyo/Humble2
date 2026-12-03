@@ -11,10 +11,21 @@ namespace HBL2
 {
     bool AssetPack::Serialize(UUID assetUUID, FileStreamWriter& stream)
     {
-        EditorAssetManager* assetManager = (EditorAssetManager*)AssetManager::Instance;
+        Handle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
+        Asset* asset = AssetManager::Instance->GetAssetMetadata(assetHandle);
 
-        Handle<Asset> assetHandle = assetManager->GetHandleFromUUID(assetUUID);
-        Asset* asset = assetManager->GetAssetMetadata(assetHandle);
+		if (asset == nullptr)
+		{
+			return false;
+		}
+
+		// If the asset file path is empty it means it is a memory only asset so do not serialize,
+		// since it gets created at runtime and there is not presence on disk.
+		if (asset->FilePath.empty())
+		{
+			HBL2_CORE_ERROR("Skipping serialization of asset with handle {}, since its memory-only.", assetUUID);
+			return true;
+		}
 
 		bool result = false;
 

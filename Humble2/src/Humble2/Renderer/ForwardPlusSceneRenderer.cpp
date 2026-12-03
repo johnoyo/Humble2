@@ -224,6 +224,10 @@ namespace HBL2
 		m_ResourceManager->DeleteMesh(m_CubeMesh);
 		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
 		// So we dont explicitly delete it here anymore, it happens automatically.
+		// But this is a special case, since the renderer creates the shader but the system deletes them through the
+		// skybox component. So because we have multiple renderers (one for scene view and one for game view),
+		// we create multiple skybox shaders but we delete only one of them, thats why we have to delete it explicitly.
+		m_ResourceManager->DeleteShader(m_SkyboxShader);
 
 		// Post process pass clean up.
 		m_ResourceManager->DeleteBuffer(m_PostProcessBuffer);
