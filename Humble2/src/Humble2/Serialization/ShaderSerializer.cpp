@@ -60,7 +60,7 @@ namespace HBL2
 
 	}
 
-	void ShaderSerializer::SerializeWithDefaultMetadata(uint32_t shaderType)
+	void ShaderSerializer::SerializeWithDefaultMetadata(ShaderType shaderType)
 	{
         Asset* asset = AssetManager::Instance->GetAssetMetadata(m_Context);
 
@@ -94,13 +94,11 @@ namespace HBL2
         out << YAML::Key << "Shader" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "UUID" << YAML::Value << asset->UUID;
-        out << YAML::Key << "Type" << YAML::Value << shaderType;
+        out << YAML::Key << "Type" << YAML::Value << (uint32_t)shaderType;
 
-        out << YAML::Key << "BindGroup" << YAML::BeginSeq;
-        out << YAML::BeginMap;
+        out << YAML::Key << "BindGroup" << YAML::Value << YAML::BeginMap;
 
-        bool attachLightingModules = (shaderType == 1 || shaderType == 2);
-
+        bool attachLightingModules = (shaderType == ShaderType::LIT);
         ShaderReflectionData reflectionData;
         ShaderUtilities::Get().Reflect(path.string(), &reflectionData, attachLightingModules);
 
@@ -113,7 +111,7 @@ namespace HBL2
 
             for (const auto& b : descriptorSet.bindings)
             {
-                if (b.type == ShaderResourceType::UniformBuffer)
+                if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                 {
                     out << YAML::Key << b.name.c_str();
                     out << YAML::BeginMap;
@@ -183,7 +181,6 @@ namespace HBL2
             }
         }
         out << YAML::EndMap;
-        out << YAML::EndSeq;
 
         out << YAML::Key << "Variants" << YAML::BeginSeq;
         out << YAML::BeginMap;
@@ -255,8 +252,8 @@ namespace HBL2
         YAML::Node bindGroup = root["Shader"]["BindGroup"];
 
         // Get reflection data.
-        uint32_t type = root["Shader"]["Type"].as<uint32_t>();
-        bool attachLightingModules = (type == 1 || type == 2);
+        ShaderType type = (ShaderType)root["Shader"]["Type"].as<uint32_t>();
+        bool attachLightingModules = (type == ShaderType::LIT);
 
         ShaderReflectionData reflectionData;
         ShaderUtilities::Get().Reflect(filePath.string(), &reflectionData, attachLightingModules);
@@ -277,7 +274,7 @@ namespace HBL2
             {
                 YAML::Node out;
 
-                if (b.type == ShaderResourceType::UniformBuffer)
+                if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                 {
                     for (const auto& m : b.members)
                     {

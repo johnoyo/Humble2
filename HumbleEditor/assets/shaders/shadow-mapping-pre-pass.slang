@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct LightData
 {
     float4x4 LightSpaceMatrix;
@@ -12,9 +14,11 @@ struct Object
     float4 Color;
 };
 
+[DynamicOffset]
 [[vk::binding(0, 0)]]
 ConstantBuffer<LightData> u_LightData;
 
+[DynamicOffset]
 [[vk::binding(0, 3)]]
 ConstantBuffer<Object> u_Object;
 

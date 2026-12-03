@@ -33,7 +33,8 @@ namespace HBL2::Editor
 		bool m_OpenNewFolderSetupPopup = false;
 		bool m_OpenSceneSetupPopup = false;
 		bool m_OpenShaderSetupPopup = false;
-		uint32_t m_SelectedShaderType = 0;
+		ShaderAssetType m_SelectedShaderType = ShaderAssetType::NONE;
+		BuiltInShader m_SelectedShaderBuiltInType = BuiltInShader::NONE;
 
 		bool m_OpenMaterialSetupPopup = false;
 		ShaderReflectionData m_ShaderReflectionData{};

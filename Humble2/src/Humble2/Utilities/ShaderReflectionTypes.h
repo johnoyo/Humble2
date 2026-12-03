@@ -12,6 +12,7 @@ namespace HBL2
     enum class ShaderResourceType : uint8_t
     {
         UniformBuffer,   // ConstantBuffer<T>
+        UniformBufferDynamicOffset,   // ConstantBuffer<T> [DynamicOffset]
         StorageBuffer,   // RWStructuredBuffer / StructuredBuffer
         StorageBufferReadOnly,   // RWStructuredBuffer / StructuredBuffer
         SampledTexture,  // Texture2D
@@ -108,7 +109,7 @@ namespace HBL2
         const ReflectedSpecializationConstant* findSpecializationConstant(const std::string& name) const;
         const ReflectedSpecializationConstant* findSpecializationConstantById(uint32_t constantId) const;
 
-        Handle<BindGroupLayout> GetBindGroupLayout(uint32_t set);
+        Handle<BindGroupLayout> GetBindGroupLayout(uint32_t set) const;
 
         // True if any descriptor binding exists with this name
         bool hasBinding(const std::string& name) const;

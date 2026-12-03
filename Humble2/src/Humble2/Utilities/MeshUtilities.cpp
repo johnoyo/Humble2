@@ -40,8 +40,6 @@ namespace HBL2
 
 	MeshUtilities::MeshUtilities()
 	{
-		m_Reservation = Allocator::Arena.Reserve("MeshUtilitiesPool", 128_KB);
-		m_Arena.Initialize(&Allocator::Arena, 128_KB, m_Reservation);
 	}
 
 	Handle<Mesh> MeshUtilities::Load(const std::filesystem::path& path)

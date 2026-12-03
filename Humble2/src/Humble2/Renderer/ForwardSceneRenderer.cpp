@@ -6,6 +6,7 @@
 #include "Renderer/DebugRenderer.h"
 #include "Renderer/Device.h"
 #include "Utilities/ShaderUtilities.h"
+#include "Serialization/ShaderSerializer.h"
 
 #include <glm/gtx/euler_angles.hpp>
 
@@ -167,7 +168,7 @@ namespace HBL2
 		m_ResourceManager->DeleteTexture(m_ShadowAtlasTexture);
         m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassClear);
 		m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassLoad);
-		m_ResourceManager->DeleteShader(m_ShadowPrePassShader);
+		// m_ResourceManager->DeleteShader(m_ShadowPrePassShader);
 		m_ResourceManager->DeleteMaterial(m_ShadowPrePassMaterial);
 
 		// Depth pre pass clean up.
@@ -448,53 +449,20 @@ namespace HBL2
             }
         });
 
-		// Create shadow pre-pass shader.
-		const auto& shadowPrePassShaderData = ShaderUtilities::Get().Compile("assets/shaders/shadow-mapping-pre-pass.slang", (ShaderReflectionData*)nullptr, false);
+		// Get shadow pre-pass shader.
+		Handle<Asset> shadowPrePassShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::SHADOW_MAPPING_PRE_PASS);
+		m_ShadowPrePassShader = AssetManager::Instance->GetAsset<Shader>(shadowPrePassShaderAsset);
 
-		ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
-		variant.colorOutput = false;
-		variant.blendEnabled = false;
-		variant.depthCompare = (packed_size)Compare::LESS;
-		variant.depthWrite = true;
-		variant.cullMode = (packed_size)CullMode::FRONT;
-
-		m_ShadowPrePassShader = ResourceManager::Instance->CreateShader({
-			.debugName = "shadow-pre-pass-shader",
-			.VS { .code = shadowPrePassShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS { .code = shadowPrePassShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_ShadowBindingsLayout.Get(),					// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (1)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (2)
-				Renderer::Instance->GetDynamicBindingsLayout(), // (3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 32,
-						.attributes = {
-							{ .byteOffset = 0,  .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 12, .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 24, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = m_ShadowRenderPassClear,
-		});
-
-		// Create shadow pre-pass material.
-		m_ShadowPrePassMaterial = ResourceManager::Instance->CreateMaterial({
-			.debugName = "shadow-pre-pass-material",
-			.shader = m_ShadowPrePassShader,
-			.drawBindGroup = m_DepthOnlyMeshBindGroup,
-		});
-
-		Material* mat = ResourceManager::Instance->GetMaterial(m_ShadowPrePassMaterial);
-		mat->VariantHash = variant;
-
-		m_ShadowPrePassMaterialHash = variant;
+		// NOTE (John): It must be kept in sync with shadow-mapping-pre-pass.slang.hblshader file,
+		// since the material is not a source asset but created at runtime, so it doesnt get
+		// the variant data from anywhere and they need to be provided manually.
+		// As the variant key in the metadata file use the m_ShadowPrePassMaterialHash.Key() value.
+		m_ShadowPrePassMaterialHash = {};
+		m_ShadowPrePassMaterialHash.colorOutput = false;
+		m_ShadowPrePassMaterialHash.blendEnabled = false;
+		m_ShadowPrePassMaterialHash.depthCompare = (packed_size)Compare::LESS;
+		m_ShadowPrePassMaterialHash.depthWrite = true;
+		m_ShadowPrePassMaterialHash.cullMode = (packed_size)CullMode::FRONT;
 	}
 
 	void ForwardSceneRenderer::DepthPrePassSetup()
@@ -749,6 +717,7 @@ namespace HBL2
 				m_SkyboxGlobalBindGroupLayout.Get(),			// Global bind group (0)
 				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (1)
 				m_SkyboxBindGroupLayout.Get(),					// (2)
+				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (3)
 			},
 			.renderPipeline {
 				.vertexBufferBindings = {

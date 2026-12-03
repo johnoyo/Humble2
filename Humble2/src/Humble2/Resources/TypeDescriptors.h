@@ -150,7 +150,7 @@ namespace HBL2
 	struct ShaderDescriptor
 	{
 		const char* debugName;
-		ShaderType type = ShaderType::RASTERIZATION;
+		ShaderKind type = ShaderKind::RASTERIZATION;
 		struct ShaderStage
 		{
 			Span<const uint8_t> code;

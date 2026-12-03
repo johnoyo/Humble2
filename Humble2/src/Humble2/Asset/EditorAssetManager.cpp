@@ -5,6 +5,7 @@
 #include "Utilities/Collections/Collections.h"
 #include "Utilities/Collections/StaticDArray.h"
 #include "Utilities/PrefabUtilities.h"
+#include "Utilities/SlangReflectionUtils.h"
 
 #include "Serialization/ShaderSerializer.h"
 #include "Serialization/MaterialSerializer.h"
@@ -626,7 +627,7 @@ namespace HBL2
 
 		{
 			ShaderSerializer serializer(invalidShaderAssetHandle);
-			serializer.SerializeWithDefaultMetadata(0);
+			serializer.SerializeWithDefaultMetadata(ShaderType::UNLIT);
 		}
 
 		AssetManager::Instance->GetAssetAsync<Shader>(invalidShaderAssetHandle, &ctx);
@@ -640,7 +641,7 @@ namespace HBL2
 
 		{
 			ShaderSerializer serializer(unlitShaderAssetHandle);
-			serializer.SerializeWithDefaultMetadata(0);
+			serializer.SerializeWithDefaultMetadata(ShaderType::UNLIT);
 		}
 
 		AssetManager::Instance->GetAssetAsync<Shader>(unlitShaderAssetHandle, &ctx);
@@ -654,7 +655,7 @@ namespace HBL2
 
 		{
 			ShaderSerializer serializer(blinnPhongShaderAssetHandle);
-			serializer.SerializeWithDefaultMetadata(1);
+			serializer.SerializeWithDefaultMetadata(ShaderType::LIT);
 		}
 
 		AssetManager::Instance->GetAssetAsync<Shader>(blinnPhongShaderAssetHandle, &ctx);
@@ -668,25 +669,38 @@ namespace HBL2
 
 		{
 			ShaderSerializer serializer(pbrShaderAssetHandle);
-			serializer.SerializeWithDefaultMetadata(1);
+			serializer.SerializeWithDefaultMetadata(ShaderType::LIT);
 		}
 
 		AssetManager::Instance->GetAssetAsync<Shader>(pbrShaderAssetHandle, &ctx);
 
 		// Shadow pre-pass shader.
+		auto shadowPrePassShaderAssetHandle = CreateAsset({
+			.debugName = "shadow-prepass-shader-asset",
+			.filePath = "assets/shaders/shadow-mapping-pre-pass.slang",
+			.type = AssetType::Shader,
+		});
 
+		{
+			ShaderSerializer serializer(shadowPrePassShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::DEPTH_ONLY);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(shadowPrePassShaderAssetHandle, &ctx);
 
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
 		m_BuiltInAssets.push_back(blinnPhongShaderAssetHandle);
 		m_BuiltInAssets.push_back(pbrShaderAssetHandle);
+		m_BuiltInAssets.push_back(shadowPrePassShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::UNLIT] = unlitShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::BLINN_PHONG] = blinnPhongShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::PBR] = pbrShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::SHADOW_MAPPING_PRE_PASS] = shadowPrePassShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -1457,8 +1471,8 @@ namespace HBL2
         const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
 		const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
 
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// NOTE (John): This^ is done to handle built in assets that are outside of the project assets folder,
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		std::ifstream stream(shaderPath.string() + ".hblshader");
 
@@ -1482,12 +1496,12 @@ namespace HBL2
 		const std::string& shaderName = asset->FilePath.filename().stem().string();
 
 		StaticDArray<ShaderDescriptor::RenderPipeline::PackedVariant, 16> shaderVariants;
-		uint32_t type = 0;
+		ShaderType type = ShaderType::NONE;
 
 		const auto& shaderProperties = data["Shader"];
 		if (shaderProperties)
 		{
-			type = shaderProperties["Type"].as<uint32_t>();
+			type = (ShaderType)shaderProperties["Type"].as<uint32_t>();
 
 			// Retrieve shader variants.
 			const auto& shaderVariantsProperty = shaderProperties["Variants"];
@@ -1559,7 +1573,7 @@ namespace HBL2
 
 		// Compile Shader.
 		ShaderReflectionData outReflectionData;
-		bool attachLightingModules = (type == 1 || type == 2);
+		bool attachLightingModules = (type == ShaderType::LIT);
 		const auto& compilationData = ShaderUtilities::Get().Compile(shaderPath.string(), &outReflectionData, attachLightingModules);
 
 		if (!compilationData.IsValid())
@@ -1574,182 +1588,34 @@ namespace HBL2
 		Handle<BindGroup> shaderBindGroup;
 		if (shaderProperties && shaderProperties["BindGroup"].IsDefined())
 		{
-			for (const auto& descriptorSet : outReflectionData.descriptorSets)
+			auto bindGroups = ShaderReflect::GetBindGroupsFromYAML(outReflectionData, shaderProperties["BindGroup"], { 1 });
+
+			if (!bindGroups.empty())
 			{
-				if (descriptorSet.set != 1)
-				{
-					continue;
-				}
-
-				JobContext shaderTextureCtx;
-
-				StaticDArray<UUID, 8> textureUUIDs;
-				StaticDArray<BindGroupDescriptor::TextureEntry, 8> textureBindings;
-				StaticDArray<BindGroupDescriptor::BufferEntry, 8> bufferBindings;
-
-				uint32_t bindingIndex = 0;
-
-				for (const auto& b : descriptorSet.bindings)
-				{
-					if (b.type == ShaderResourceType::UniformBuffer)
-					{
-						std::vector<uint8_t> uniformBufferBytes(b.size);
-
-						const auto& bufferProp = shaderProperties["BindGroup"][bindingIndex];
-
-						if (bufferProp.IsDefined())
-						{
-							for (const auto& m : b.members)
-							{
-								const auto& memberProp = bufferProp[b.name][m.name];
-
-								if (!memberProp.IsDefined())
-								{
-									continue;
-								}
-
-								uint8_t* memberPtr = uniformBufferBytes.data() + m.offset;
-
-								switch (m.typeInfo.base)
-								{
-								case MemberBaseType::Float:
-								{
-									if (m.typeInfo.isArray)
-									{
-										const uint32_t stride = m.typeInfo.arrayCount > 0 ? m.size / m.typeInfo.arrayCount : 0;
-
-										for (uint32_t i = 0; i < m.typeInfo.arrayCount; ++i)
-										{
-											if (!memberProp[i].IsDefined())
-											{
-												continue;
-											}
-
-											float* f = reinterpret_cast<float*>(memberPtr + i * stride);
-
-											if (m.typeInfo.cols == 1)
-											{
-												*f = memberProp[i].as<float>();
-											}
-											else if (m.typeInfo.cols == 2)
-											{
-												const glm::vec2& vec2 = memberProp[i].as<glm::vec2>();
-
-												f[0] = vec2.x;
-												f[1] = vec2.y;
-											}
-											else if (m.typeInfo.cols == 3)
-											{
-												const glm::vec3& vec3 = memberProp[i].as<glm::vec3>();
-
-												f[0] = vec3.x;
-												f[1] = vec3.y;
-												f[2] = vec3.z;
-											}
-											else if (m.typeInfo.cols == 4)
-											{
-												const glm::vec4& vec4 = memberProp[i].as<glm::vec4>();
-
-												f[0] = vec4.x;
-												f[1] = vec4.y;
-												f[2] = vec4.z;
-												f[3] = vec4.w;
-											}
-										}
-									}
-									else
-									{
-										float* f = reinterpret_cast<float*>(memberPtr);
-
-										if (m.typeInfo.cols == 1)
-										{
-											*f = memberProp.as<float>();
-										}
-										else if (m.typeInfo.cols == 2)
-										{
-											const glm::vec2& vec2 = memberProp.as<glm::vec2>();
-
-											f[0] = vec2.x;
-											f[1] = vec2.y;
-										}
-										else if (m.typeInfo.cols == 3)
-										{
-											const glm::vec3& vec3 = memberProp.as<glm::vec3>();
-
-											f[0] = vec3.x;
-											f[1] = vec3.y;
-											f[2] = vec3.z;
-										}
-										else if (m.typeInfo.cols == 4)
-										{
-											const glm::vec4& vec4 = memberProp.as<glm::vec4>();
-
-											f[0] = vec4.x;
-											f[1] = vec4.y;
-											f[2] = vec4.z;
-											f[3] = vec4.w;
-										}
-									}
-									break;
-								}
-								}
-							}
-
-							auto userBuffer = ResourceManager::Instance->CreateBuffer({
-								.debugName = "shader-uniform-buffer",
-								.usage = BufferUsage::UNIFORM,
-								.memoryUsage = MemoryUsage::GPU_CPU,
-								.byteSize = (uint32_t)b.size,
-								.initialData = (void*)uniformBufferBytes.data(),
-							});
-
-							bufferBindings.push_back({ .buffer = userBuffer, });
-						}
-					}
-					else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
-					{
-						const auto& textureProp = shaderProperties["BindGroup"][bindingIndex];
-
-						if (textureProp.IsDefined())
-						{
-							UUID textureMapUUID = textureProp[b.name].as<UUID>();
-
-							AssetManager::Instance->GetAssetAsync<Texture>(textureMapUUID, &shaderTextureCtx);
-							textureUUIDs.push_back(textureMapUUID);
-						}
-					}
-
-					bindingIndex++;
-				}
-
-				AssetManager::Instance->WaitForAsyncJobs(&shaderTextureCtx);
-
-				for (auto uuid : textureUUIDs)
-				{
-					// The assets are loaded now, so GetAsset will just grab the resource handle.
-					textureBindings.push_back({ AssetManager::Instance->GetAsset<Texture>(uuid) });
-				}
-
-				// If there is only one texture and is not set, use the built in white texture.
-				if (textureBindings.size() == 1)
-				{
-					if (!textureBindings[0].texture.IsValid())
-					{
-						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
-					}
-				}
-
-				shaderBindGroup = ResourceManager::Instance->CreateBindGroup({
-					.debugName = "shader-bind-group",
-					.layout = outReflectionData.GetBindGroupLayout(1),
-                    .textures = textureBindings,
-                    .buffers = bufferBindings,
-				});
+				shaderBindGroup = bindGroups[0];
 			}
 		}
 		else
 		{
 			HBL2_CORE_ERROR("Shader {0} has an ill-formed metadata file.", shaderPath);
+		}
+
+		stream.close();
+
+		Handle<RenderPass> shaderRenderPass;
+
+		switch (type)
+		{
+		case ShaderType::LIT:
+		case ShaderType::UNLIT:
+			shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
+			break;
+		case ShaderType::DEPTH_ONLY:
+			shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();
+			break;
+		default:
+			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, has an unsupported type and can not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
+			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader::INVALID]);
 		}
 
 		// Create resource.
@@ -1768,11 +1634,10 @@ namespace HBL2
 				.variants = { shaderVariants.data(), shaderVariants.size() },
                 .specializationConstantsPerVariant = outReflectionData.GetSpecializationConstantsPerVariant({ shaderVariants.data(), shaderVariants.size() }),
 			},
-			.renderPass = Renderer::Instance->GetRenderingRenderPass(),
+			.renderPass = shaderRenderPass,
 			.shaderBindGroup = shaderBindGroup,
 		});
 
-		stream.close();
 		return shader;
 	}
 
@@ -1783,8 +1648,8 @@ namespace HBL2
         const auto& workingDirectory = Project::GetProjectDirectory().parent_path();
 		const std::filesystem::path& materialPath = std::filesystem::exists(fileSystemPath) ? fileSystemPath : workingDirectory / asset->FilePath;
 
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// NOTE (John): This^ is done to handle built in assets that are outside of the project assets folder,
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		std::ifstream metaDataStream(materialPath.string() + ".hblmat");
 
@@ -1892,181 +1757,26 @@ namespace HBL2
 			const auto& filesystemPath = Project::GetAssetFileSystemPath(shaderAsset->FilePath);
 			const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / shaderAsset->FilePath;
 
-			// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-			//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+			// NOTE (John): This^ is done to handle built in assets that are outside of the project assets folder,
+			// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 			ShaderReflectionData shaderReflectionData;
 			ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, true);
 
+			// Retrieve material bind group.
 			Handle<BindGroup> materialBindGroup;
-
-			for (const auto& descriptorSet : shaderReflectionData.descriptorSets)
+			if (materialProperties["BindGroup"].IsDefined())
 			{
-				if (descriptorSet.set != 2)
+				auto bindGroups = ShaderReflect::GetBindGroupsFromYAML(shaderReflectionData, materialProperties["BindGroup"], { 2 });
+
+				if (!bindGroups.empty())
 				{
-					continue;
+					materialBindGroup = bindGroups[0];
 				}
-
-				JobContext materialTextureCtx;
-
-				StaticDArray<UUID, 8> textureUUIDs;
-				StaticDArray<BindGroupDescriptor::TextureEntry, 8> textureBindings;
-				StaticDArray<BindGroupDescriptor::BufferEntry, 8> bufferBindings;
-
-				for (const auto& b : descriptorSet.bindings)
-				{
-					if (b.type == ShaderResourceType::UniformBuffer)
-					{
-						std::vector<uint8_t> uniformBufferBytes(b.size);
-
-						const auto& bufferProp = materialProperties[b.name];
-
-						if (bufferProp.IsDefined())
-						{
-							for (const auto& m : b.members)
-							{
-								const auto& memberProp = bufferProp[m.name];
-
-								if (!memberProp.IsDefined())
-								{
-									continue;
-								}
-
-								uint8_t* memberPtr = uniformBufferBytes.data() + m.offset;
-
-								switch (m.typeInfo.base)
-								{
-								case MemberBaseType::Float:
-									{
-										if (m.typeInfo.isArray)
-										{
-											const uint32_t stride = m.typeInfo.arrayCount > 0 ? m.size / m.typeInfo.arrayCount : 0;
-
-											for (uint32_t i = 0; i < m.typeInfo.arrayCount; ++i)
-											{
-												if (!memberProp[i].IsDefined())
-												{
-													continue;
-												}
-
-												float* f = reinterpret_cast<float*>(memberPtr + i * stride);
-
-												if (m.typeInfo.cols == 1)
-												{
-													*f = memberProp[i].as<float>();
-												}
-												else if (m.typeInfo.cols == 2)
-												{
-													const glm::vec2& vec2 = memberProp[i].as<glm::vec2>();
-
-													f[0] = vec2.x;
-													f[1] = vec2.y;
-												}
-												else if (m.typeInfo.cols == 3)
-												{
-													const glm::vec3& vec3 = memberProp[i].as<glm::vec3>();
-
-													f[0] = vec3.x;
-													f[1] = vec3.y;
-													f[2] = vec3.z;
-												}
-												else if (m.typeInfo.cols == 4)
-												{
-													const glm::vec4& vec4 = memberProp[i].as<glm::vec4>();
-
-													f[0] = vec4.x;
-													f[1] = vec4.y;
-													f[2] = vec4.z;
-													f[3] = vec4.w;
-												}
-											}
-										}
-										else
-										{
-											float* f = reinterpret_cast<float*>(memberPtr);
-
-											if (m.typeInfo.cols == 1)
-											{
-												*f = memberProp.as<float>();
-											}
-											else if (m.typeInfo.cols == 2)
-											{
-												const glm::vec2& vec2 = memberProp.as<glm::vec2>();
-
-												f[0] = vec2.x;
-												f[1] = vec2.y;
-											}
-											else if (m.typeInfo.cols == 3)
-											{
-												const glm::vec3& vec3 = memberProp.as<glm::vec3>();
-
-												f[0] = vec3.x;
-												f[1] = vec3.y;
-												f[2] = vec3.z;
-											}
-											else if (m.typeInfo.cols == 4)
-											{
-												const glm::vec4& vec4 = memberProp.as<glm::vec4>();
-
-												f[0] = vec4.x;
-												f[1] = vec4.y;
-												f[2] = vec4.z;
-												f[3] = vec4.w;
-											}
-										}
-										break;
-									}
-								}
-							}
-
-							auto userBuffer = ResourceManager::Instance->CreateBuffer({
-								.debugName = "material-uniform-buffer",
-								.usage = BufferUsage::UNIFORM,
-								.memoryUsage = MemoryUsage::GPU_CPU,
-								.byteSize = (uint32_t)b.size,
-								.initialData = (void*)uniformBufferBytes.data(),
-							});
-
-							bufferBindings.push_back({ .buffer = userBuffer, });
-						}
-					}
-					else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
-					{
-						const auto& textureProp = materialProperties[b.name];
-
-						if (textureProp.IsDefined())
-						{
-							UUID textureMapUUID = textureProp.as<UUID>();
-
-							AssetManager::Instance->GetAssetAsync<Texture>(textureMapUUID, &materialTextureCtx);
-							textureUUIDs.push_back(textureMapUUID);
-						}
-					}
-				}
-
-				AssetManager::Instance->WaitForAsyncJobs(&materialTextureCtx);
-
-				for (auto uuid : textureUUIDs)
-				{
-					// The assets are loaded now, so GetAsset will just grab the resource handle.
-					textureBindings.push_back({ AssetManager::Instance->GetAsset<Texture>(uuid) });
-				}
-
-				// If there is only one texture and is not set, use the built in white texture.
-				if (textureBindings.size() == 1)
-				{
-					if (!textureBindings[0].texture.IsValid())
-					{
-						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
-					}
-				}
-
-				materialBindGroup = ResourceManager::Instance->CreateBindGroup({
-					.debugName = "material-bind-group",
-					.layout = shaderReflectionData.GetBindGroupLayout(2),
-                    .textures = { textureBindings.data(), textureBindings.size() },
-                    .buffers = { bufferBindings.data(), bufferBindings.size() },
-				});
+			}
+			else
+			{
+				HBL2_CORE_ERROR("Material {0} has an ill-formed metadata file.", materialPath);
 			}
 
 			for (const auto builtInAssetHandle : m_BuiltInAssets)
@@ -2405,7 +2115,7 @@ namespace HBL2
 		const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		std::ifstream stream(shaderPath.string() + ".hblshader");
 
@@ -2430,12 +2140,12 @@ namespace HBL2
 
 		StaticDArray<ShaderDescriptor::RenderPipeline::PackedVariant, 16> shaderVariants;
 
-		uint32_t type = UINT32_MAX;
+		ShaderType type = ShaderType::NONE;
 
 		const auto& shaderProperties = data["Shader"];
 		if (shaderProperties)
 		{
-			type = shaderProperties["Type"].as<uint32_t>();
+			type = (ShaderType)shaderProperties["Type"].as<uint32_t>();
 
 			// Retrieve shader variants.
 			const auto& shaderVariantsProperty = shaderProperties["Variants"];
@@ -2507,7 +2217,7 @@ namespace HBL2
 
 		// Compile Shader.
 		ShaderReflectionData outReflectionData;
-		bool attachLightingModules = (type == 1 || type == 2);
+		bool attachLightingModules = (type == ShaderType::LIT);
 		const auto& compilationData = ShaderUtilities::Get().Compile(shaderPath.string(), &outReflectionData, attachLightingModules, true);
 
 		if (!compilationData.IsValid())
@@ -2521,172 +2231,16 @@ namespace HBL2
 		Handle<BindGroup> shaderBindGroup;
 		if (shaderProperties && shaderProperties["BindGroup"].IsDefined())
 		{
-			for (const auto& descriptorSet : outReflectionData.descriptorSets)
+			auto bindGroups = ShaderReflect::GetBindGroupsFromYAML(outReflectionData, shaderProperties["BindGroup"], { 1 });
+
+			if (!bindGroups.empty())
 			{
-				if (descriptorSet.set != 1)
-				{
-					continue;
-				}
-
-				StaticDArray<BindGroupDescriptor::TextureEntry, 8> textureBindings;
-				StaticDArray<BindGroupDescriptor::BufferEntry, 8> bufferBindings;
-
-				uint32_t bindingIndex = 0;
-
-				for (const auto& b : descriptorSet.bindings)
-				{
-					if (b.type == ShaderResourceType::UniformBuffer)
-					{
-						std::vector<uint8_t> uniformBufferBytes(b.size);
-
-						const auto& bufferProp = shaderProperties["BindGroup"][bindingIndex];
-
-						if (bufferProp.IsDefined())
-						{
-							for (const auto& m : b.members)
-							{
-								const auto& memberProp = bufferProp[b.name][m.name];
-
-								if (!memberProp.IsDefined())
-								{
-									continue;
-								}
-
-								uint8_t* memberPtr = uniformBufferBytes.data() + m.offset;
-
-								switch (m.typeInfo.base)
-								{
-								case MemberBaseType::Float:
-								{
-									if (m.typeInfo.isArray)
-									{
-										const uint32_t stride = m.typeInfo.arrayCount > 0 ? m.size / m.typeInfo.arrayCount : 0;
-
-										for (uint32_t i = 0; i < m.typeInfo.arrayCount; ++i)
-										{
-											if (!memberProp[i].IsDefined())
-											{
-												continue;
-											}
-
-											float* f = reinterpret_cast<float*>(memberPtr + i * stride);
-
-											if (m.typeInfo.cols == 1)
-											{
-												*f = memberProp[i].as<float>();
-											}
-											else if (m.typeInfo.cols == 2)
-											{
-												const glm::vec2& vec2 = memberProp[i].as<glm::vec2>();
-
-
-												f[0] = vec2.x;
-												f[1] = vec2.y;
-											}
-											else if (m.typeInfo.cols == 3)
-											{
-												const glm::vec3& vec3 = memberProp[i].as<glm::vec3>();
-
-												f[0] = vec3.x;
-												f[1] = vec3.y;
-												f[2] = vec3.z;
-											}
-											else if (m.typeInfo.cols == 4)
-											{
-												const glm::vec4& vec4 = memberProp[i].as<glm::vec4>();
-
-												f[0] = vec4.x;
-												f[1] = vec4.y;
-												f[2] = vec4.z;
-												f[3] = vec4.w;
-											}
-										}
-									}
-									else
-									{
-										float* f = reinterpret_cast<float*>(memberPtr);
-
-										if (m.typeInfo.cols == 1)
-										{
-											*f = memberProp.as<float>();
-										}
-										else if (m.typeInfo.cols == 2)
-										{
-											const glm::vec2& vec2 = memberProp.as<glm::vec2>();
-
-											f[0] = vec2.x;
-											f[1] = vec2.y;
-										}
-										else if (m.typeInfo.cols == 3)
-										{
-											const glm::vec3& vec3 = memberProp.as<glm::vec3>();
-
-											f[0] = vec3.x;
-											f[1] = vec3.y;
-											f[2] = vec3.z;
-										}
-										else if (m.typeInfo.cols == 4)
-										{
-											const glm::vec4& vec4 = memberProp.as<glm::vec4>();
-
-											f[0] = vec4.x;
-											f[1] = vec4.y;
-											f[2] = vec4.z;
-											f[3] = vec4.w;
-										}
-									}
-									break;
-								}
-								}
-							}
-
-							auto userBuffer = ResourceManager::Instance->CreateBuffer({
-								.debugName = "shader-uniform-buffer",
-								.usage = BufferUsage::UNIFORM,
-								.memoryUsage = MemoryUsage::GPU_CPU,
-								.byteSize = (uint32_t)b.size,
-								.initialData = (void*)uniformBufferBytes.data(),
-							});
-
-							bufferBindings.push_back({ .buffer = userBuffer, });
-						}
-					}
-					else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
-					{
-						const auto& textureProp = shaderProperties["BindGroup"][bindingIndex];
-
-						if (textureProp.IsDefined())
-						{
-							UUID textureMapUUID = textureProp[b.name].as<UUID>();
-
-							auto handle = AssetManager::Instance->GetAsset<Texture>(textureMapUUID);
-							textureBindings.push_back({ handle });
-						}
-					}
-
-					bindingIndex++;
-				}
-
-				// If there is only one texture and is not set, use the built in white texture.
-				if (textureBindings.size() == 1)
-				{
-					if (!textureBindings[0].texture.IsValid())
-					{
-						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
-					}
-				}
-
-				shaderBindGroup = ResourceManager::Instance->CreateBindGroup({
-					.debugName = "shader-bind-group",
-					.layout = outReflectionData.GetBindGroupLayout(1),
-                    .textures = { textureBindings.data(), textureBindings.size() },
-                    .buffers = { bufferBindings.data(), bufferBindings.size() },
-				});
+				shaderBindGroup = bindGroups[0];
 			}
 		}
 		else
 		{
-			HBL2_CORE_TRACE("Shader {0} has an ill-formed metadata file.", shaderPath);
+			HBL2_CORE_ERROR("Shader {0} has an ill-formed metadata file.", shaderPath);
 		}
 
 		// Create resource.
@@ -2722,7 +2276,7 @@ namespace HBL2
 		const std::filesystem::path& materialPath = std::filesystem::exists(fileSystemPath) ? fileSystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		if (!materialHandle.IsValid())
 		{
@@ -2807,169 +2361,25 @@ namespace HBL2
 			const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / shaderAsset->FilePath;
 
 			// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-			//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+			// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 			ShaderReflectionData shaderReflectionData;
 			ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, true);
 
+			// Retrieve material bind group.
 			Handle<BindGroup> materialBindGroup;
-
-			for (const auto& descriptorSet : shaderReflectionData.descriptorSets)
+			if (materialProperties["BindGroup"].IsDefined())
 			{
-				if (descriptorSet.set != 2)
+				auto bindGroups = ShaderReflect::GetBindGroupsFromYAML(shaderReflectionData, materialProperties["BindGroup"], { 2 });
+
+				if (!bindGroups.empty())
 				{
-					continue;
+					materialBindGroup = bindGroups[0];
 				}
-
-				StaticDArray<BindGroupDescriptor::TextureEntry, 8> textureBindings;
-				StaticDArray<BindGroupDescriptor::BufferEntry, 8> bufferBindings;
-
-				for (const auto& b : descriptorSet.bindings)
-				{
-					if (b.type == ShaderResourceType::UniformBuffer)
-					{
-						std::vector<uint8_t> uniformBufferBytes(b.size);
-
-						const auto& bufferProp = materialProperties[b.name];
-
-						if (bufferProp.IsDefined())
-						{
-							for (const auto& m : b.members)
-							{
-								const auto& memberProp = bufferProp[m.name];
-
-								if (!memberProp.IsDefined())
-								{
-									continue;
-								}
-
-								uint8_t* memberPtr = uniformBufferBytes.data() + m.offset;
-
-								switch (m.typeInfo.base)
-								{
-								case MemberBaseType::Float:
-									{
-										if (m.typeInfo.isArray)
-										{
-											const uint32_t stride = m.typeInfo.arrayCount > 0 ? m.size / m.typeInfo.arrayCount : 0;
-
-											for (uint32_t i = 0; i < m.typeInfo.arrayCount; ++i)
-											{
-												if (!memberProp[i].IsDefined())
-												{
-													continue;
-												}
-
-												float* f = reinterpret_cast<float*>(memberPtr + i * stride);
-
-												if (m.typeInfo.cols == 1)
-												{
-													*f = memberProp[i].as<float>();
-												}
-												else if (m.typeInfo.cols == 2)
-												{
-													const glm::vec2& vec2 = memberProp[i].as<glm::vec2>();
-
-													f[0] = vec2.x;
-													f[1] = vec2.y;
-												}
-												else if (m.typeInfo.cols == 3)
-												{
-													const glm::vec3& vec3 = memberProp[i].as<glm::vec3>();
-
-													f[0] = vec3.x;
-													f[1] = vec3.y;
-													f[2] = vec3.z;
-												}
-												else if (m.typeInfo.cols == 4)
-												{
-													const glm::vec4& vec4 = memberProp[i].as<glm::vec4>();
-
-													f[0] = vec4.x;
-													f[1] = vec4.y;
-													f[2] = vec4.z;
-													f[3] = vec4.w;
-												}
-											}
-										}
-										else
-										{
-											float* f = reinterpret_cast<float*>(memberPtr);
-
-											if (m.typeInfo.cols == 1)
-											{
-												*f = memberProp.as<float>();
-											}
-											else if (m.typeInfo.cols == 2)
-											{
-												const glm::vec2& vec2 = memberProp.as<glm::vec2>();
-
-												f[0] = vec2.x;
-												f[1] = vec2.y;
-											}
-											else if (m.typeInfo.cols == 3)
-											{
-												const glm::vec3& vec3 = memberProp.as<glm::vec3>();
-
-												f[0] = vec3.x;
-												f[1] = vec3.y;
-												f[2] = vec3.z;
-											}
-											else if (m.typeInfo.cols == 4)
-											{
-												const glm::vec4& vec4 = memberProp.as<glm::vec4>();
-
-												f[0] = vec4.x;
-												f[1] = vec4.y;
-												f[2] = vec4.z;
-												f[3] = vec4.w;
-											}
-										}
-										break;
-									}
-								}
-							}
-
-							auto userBuffer = ResourceManager::Instance->CreateBuffer({
-								.debugName = "user-uniform-buffer",
-								.usage = BufferUsage::UNIFORM,
-								.memoryUsage = MemoryUsage::GPU_CPU,
-								.byteSize = (uint32_t)b.size,
-								.initialData = (void*)uniformBufferBytes.data(),
-							});
-
-							bufferBindings.push_back({ .buffer = userBuffer, });
-						}
-					}
-					else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
-					{
-						const auto& textureProp = materialProperties[b.name];
-
-						if (textureProp.IsDefined())
-						{
-							UUID textureMapUUID = textureProp.as<UUID>();
-
-							auto handle = AssetManager::Instance->GetAsset<Texture>(textureMapUUID);
-							textureBindings.push_back({ handle });
-						}
-					}
-				}
-
-				// If there is only one texture and is not set, use the built in white texture.
-				if (textureBindings.size() == 1)
-				{
-					if (!textureBindings[0].texture.IsValid())
-					{
-						textureBindings[0].texture = ResourceManager::Instance->WhiteTexture;
-					}
-				}
-
-				materialBindGroup = ResourceManager::Instance->CreateBindGroup({
-					.debugName = "user-bind-group",
-					.layout = shaderReflectionData.GetBindGroupLayout(2),
-                    .textures = { textureBindings.data(), textureBindings.size() },
-                    .buffers = { bufferBindings.data(), bufferBindings.size() },
-				});
+			}
+			else
+			{
+				HBL2_CORE_ERROR("Material {0} has an ill-formed metadata file.", materialPath);
 			}
 
 			// Release old bind group.

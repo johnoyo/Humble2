@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct CameraSettings
 {
     float Exposure;

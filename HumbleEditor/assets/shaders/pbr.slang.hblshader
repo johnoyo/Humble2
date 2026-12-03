@@ -1,7 +1,7 @@
 Shader:
   UUID: 10283123112721074229
-  Type: 2
-  BindGroup:
+  Type: 1
+  BindGroup: {}
   Variants:
     - Variant: 233046723
       BlendState:

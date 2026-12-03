@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct Camera
 {
     float4x4 ViewProjection;
@@ -14,6 +16,7 @@ struct Object
 [[vk::binding(0, 0)]]
 ConstantBuffer<Camera> u_Camera;
 
+[DynamicOffset]
 [[vk::binding(0, 3)]]
 ConstantBuffer<Object> u_Object;
 

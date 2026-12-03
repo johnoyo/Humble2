@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct CaptureMatrices
 {
     float4x4 view[6];

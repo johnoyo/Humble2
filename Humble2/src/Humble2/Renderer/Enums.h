@@ -67,7 +67,25 @@ namespace HBL2
 		NONE = 0,
 	};
 
+	// This enum is used when serializing the shader, to indicate the shader type
+	// that will be used when loading the shader metadata from disk, in order to
+	// correctly set up the parameters to create the shader object. For example it
+	// indicates what render pass the shader needs (DEPTH_ONLY) and whether
+	// to attach the lighting modules when compiling the shader code (LIT).
 	enum class ShaderType
+	{
+		NONE = 0,
+		LIT,
+		UNLIT,
+		DEPTH_ONLY,
+		COMPUTE,
+		FULLSCREEN,
+	};
+
+	// This enum is used when creating the shader through the CreateShader method of the Resourcemanager.
+	// It indicates if it uses traditional rasterazation (vertex and fragment shaders) or the compute pipeline.
+	// It is used to correctly set up the shader entry points inside the gfx backend code.
+	enum class ShaderKind
 	{
 		RASTERIZATION = 0,
 		COMPUTE = 1,

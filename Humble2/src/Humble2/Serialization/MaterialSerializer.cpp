@@ -84,6 +84,8 @@ namespace HBL2
             out << YAML::Key << "Shader" << YAML::Value << (UUID)0;
         }
 
+        out << YAML::Key << "BindGroup" << YAML::Value << YAML::BeginMap;
+
         for (auto& descriptorSet : desc.ReflectionData->descriptorSets)
         {
             if (descriptorSet.set != 2)
@@ -96,7 +98,7 @@ namespace HBL2
 
             for (const auto& b : descriptorSet.bindings)
             {
-                if (b.type == ShaderResourceType::UniformBuffer)
+                if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                 {
                     const std::vector<uint8_t>& uniformBufferBytes = desc.Buffers[bufferIndex++];
 
@@ -185,6 +187,7 @@ namespace HBL2
                 }
             }
         }
+        out << YAML::EndMap;
 
         out << YAML::Key << "RasterState";
         out << YAML::BeginMap;

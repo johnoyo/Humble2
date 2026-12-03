@@ -1249,23 +1249,21 @@ namespace HBL2::Editor
                                 m_ShaderUniformBufferSize = 0;
                                 m_ShaderUniformTextureSize = 0;
 
-                                uint32_t bindingIndex = 0;
-
                                 for (const auto& b : descriptorSet.bindings)
                                 {
-                                    if (b.type == ShaderResourceType::UniformBuffer)
+                                    if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                                     {
                                         auto& uniformBufferBytes = m_ShaderUniformBufferData[m_ShaderUniformBufferSize++];
                                         uniformBufferBytes.clear();
                                         uniformBufferBytes.resize(b.size);
 
-                                        const auto& bufferProp = shaderProperties["BindGroup"][bindingIndex];
+                                        const auto& bufferProp = shaderProperties["BindGroup"][b.name];
 
                                         if (bufferProp.IsDefined())
                                         {
                                             for (const auto& m : b.members)
                                             {
-                                                const auto& memberProp = bufferProp[b.name][m.name];
+                                                const auto& memberProp = bufferProp[m.name];
 
                                                 if (!memberProp.IsDefined())
                                                 {
@@ -1362,11 +1360,11 @@ namespace HBL2::Editor
                                     }
                                     else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
                                     {
-                                        const auto& textureProp = shaderProperties["BindGroup"][bindingIndex];
+                                        const auto& textureProp = shaderProperties["BindGroup"][b.name];
 
                                         if (textureProp.IsDefined())
                                         {
-                                            UUID textureMapUUID = textureProp[b.name].as<UUID>();
+                                            UUID textureMapUUID = textureProp.as<UUID>();
 
                                             auto handle = AssetManager::Instance->GetAsset<Texture>(textureMapUUID);
                                             auto assetHandle = AssetManager::Instance->GetHandleFromUUID(textureMapUUID);
@@ -1374,8 +1372,6 @@ namespace HBL2::Editor
                                             m_ShaderUniformTextureData[m_ShaderUniformTextureSize++] = assetHandle.Pack();
                                         }
                                     }
-
-                                    bindingIndex++;
                                 }
                             }
                         }
@@ -1404,7 +1400,7 @@ namespace HBL2::Editor
 
 				for (const auto& b : descriptorSet.bindings)
 				{
-					if (b.type == ShaderResourceType::UniformBuffer)
+					if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
 					{
 						auto& uniformBufferBytes = m_ShaderUniformBufferData[m_ShaderUniformBufferSize];
 
@@ -1964,12 +1960,12 @@ namespace HBL2::Editor
 
                                 for (const auto& b : descriptorSet.bindings)
                                 {
-                                    if (b.type == ShaderResourceType::UniformBuffer)
+                                    if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                                     {
                                         auto& uniformBufferBytes = m_ShaderUniformBufferData[m_ShaderUniformBufferSize++];
                                         uniformBufferBytes.resize(b.size);
 
-                                        const auto& bufferProp = materialProperties[b.name];
+                                        const auto& bufferProp = materialProperties["BindGroup"][b.name];
 
                                         if (bufferProp.IsDefined())
                                         {
@@ -2072,7 +2068,7 @@ namespace HBL2::Editor
                                     }
                                     else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
                                     {
-                                        const auto& textureProp = materialProperties[b.name];
+                                        const auto& textureProp = materialProperties["BindGroup"][b.name];
 
                                         if (textureProp.IsDefined())
                                         {
@@ -2108,7 +2104,7 @@ namespace HBL2::Editor
 
 				for (const auto& b : descriptorSet.bindings)
 				{
-					if (b.type == ShaderResourceType::UniformBuffer)
+					if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
 					{
 						auto& uniformBufferBytes = m_ShaderUniformBufferData[m_ShaderUniformBufferSize];
 

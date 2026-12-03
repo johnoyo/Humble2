@@ -57,6 +57,7 @@ namespace HBL2
         virtual Handle<RenderPass> GetMainRenderPass() override { return m_RenderPasses[m_SwapchainImageIndex]; }
         virtual Handle<RenderPass> GetImGuiRenderPass() override { return m_ImGuiRenderPasses[m_SwapchainImageIndex]; }
 		virtual Handle<RenderPass> GetRenderingRenderPass() override { return m_RenderingRenderPass; }
+		virtual Handle<RenderPass> GetDepthOnlyRenderPass() override { return m_DepthOnlyRenderPass; }
 
 		const VmaAllocator& GetAllocator() const { return m_Allocator; } // TODO: Move to VulkanResourceManager
 
@@ -125,6 +126,8 @@ namespace HBL2
         std::vector<Handle<RenderPass>> m_ImGuiRenderPasses;
 		Handle<RenderPass> m_RenderingRenderPass;
         Handle<RenderPassLayout> m_RenderPassLayout;
+		Handle<RenderPass> m_DepthOnlyRenderPass;
+        Handle<RenderPassLayout> m_DepthOnlyRenderPassLayout;
         
 		VkDescriptorPool m_DescriptorPool;
 		VkDescriptorSet m_SceneViewAttachmentID = VK_NULL_HANDLE;

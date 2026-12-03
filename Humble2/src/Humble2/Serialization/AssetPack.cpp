@@ -117,14 +117,14 @@ namespace HBL2
 		const std::string& shaderName = asset->FilePath.filename().stem().string();
 
 		AssetPackFormat::Shader shaderAssetPackFormat;
-		uint32_t type = 0;
+		ShaderType type = ShaderType::NONE;
 
 		// Retrieve shader variants.
 		const auto& shaderProperties = data["Shader"];
 		{
 			if (shaderProperties)
 			{
-				type = shaderProperties["Type"].as<uint32_t>();
+				type = (ShaderType)shaderProperties["Type"].as<uint32_t>();
 
 				// Get shader variants property.
 				const auto& shaderVariantsProperty = shaderProperties["Variants"];
@@ -197,7 +197,7 @@ namespace HBL2
 		
 		// Compile shader and retrieve compilation and reflection data.
 		ShaderReflectionData outReflectionData;
-		bool attachLightingModules = (type == 1 || type == 2);
+		bool attachLightingModules = (type == ShaderType::LIT);
 		const auto& compilationData = ShaderUtilities::Get().Compile(shaderPath.string(), &outReflectionData, attachLightingModules);
 
 		if (!compilationData.IsValid())
@@ -254,7 +254,8 @@ namespace HBL2
 							.type = textureType,
 						});
 					}
-					else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
+					else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset
+						  || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
 					{
 						BufferBindingType bufferType;
 
@@ -262,6 +263,9 @@ namespace HBL2
 						{
 						case ShaderResourceType::UniformBuffer:
 							bufferType = BufferBindingType::UNIFORM;
+							break;
+						case ShaderResourceType::UniformBufferDynamicOffset:
+							bufferType = BufferBindingType::UNIFORM_DYNAMIC_OFFSET;
 							break;
 						case ShaderResourceType::StorageBuffer:
 							bufferType = BufferBindingType::STORAGE;
@@ -293,22 +297,20 @@ namespace HBL2
 						continue;
 					}
 
-					uint32_t bindingIndex = 0;
-
 					for (const auto& b : descriptorSet.bindings)
 					{
-						if (b.type == ShaderResourceType::UniformBuffer)
+						if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
 						{
 							FixedArray<uint8_t> uniformBufferBytes = FixedArray<uint8_t>(scratch.GetArena(), b.size);
 							uniformBufferBytes.resize(b.size);
 
-							const auto& bufferProp = shaderProperties["BindGroup"][bindingIndex];
+							const auto& bufferProp = shaderProperties["BindGroup"][b.name];
 
 							if (bufferProp.IsDefined())
 							{
 								for (const auto& m : b.members)
 								{
-									const auto& memberProp = bufferProp[b.name][m.name];
+									const auto& memberProp = bufferProp[m.name];
 
 									if (!memberProp.IsDefined())
 									{
@@ -418,18 +420,16 @@ namespace HBL2
 						}
 						else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
 						{
-							const auto& textureProp = shaderProperties["BindGroup"][bindingIndex];
+							const auto& textureProp = shaderProperties["BindGroup"][b.name];
 
 							if (textureProp.IsDefined())
 							{
-								UUID textureMapUUID = textureProp[b.name].as<UUID>();
+								UUID textureMapUUID = textureProp.as<UUID>();
 								shaderAssetPackFormat.Data.ShaderBindGroupDescriptor.textures.push_back({
 									.texture = textureMapUUID,
 								});
 							}
 						}
-
-						bindingIndex++;
 					}
 				}
 			}
@@ -688,7 +688,8 @@ namespace HBL2
 							.type = textureType,
 						});
 					}
-					else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
+					else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset
+						  || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
 					{
 						BufferBindingType bufferType;
 
@@ -696,6 +697,9 @@ namespace HBL2
 						{
 						case ShaderResourceType::UniformBuffer:
 							bufferType = BufferBindingType::UNIFORM;
+							break;
+						case ShaderResourceType::UniformBufferDynamicOffset:
+							bufferType = BufferBindingType::UNIFORM_DYNAMIC_OFFSET;
 							break;
 						case ShaderResourceType::StorageBuffer:
 							bufferType = BufferBindingType::STORAGE;
@@ -716,12 +720,12 @@ namespace HBL2
 				// Retrieve bind group description.
 				for (const auto& b : descriptorSet.bindings)
 				{
-					if (b.type == ShaderResourceType::UniformBuffer)
+					if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
 					{
 						FixedArray<uint8_t> uniformBufferBytes = FixedArray<uint8_t>(scratch.GetArena(), b.size);
 						uniformBufferBytes.resize(b.size);
 
-						const auto& bufferProp = materialProperties[b.name];
+						const auto& bufferProp = materialProperties["BindGroup"][b.name];
 
 						if (bufferProp.IsDefined())
 						{
@@ -837,7 +841,7 @@ namespace HBL2
 					}
 					else if (b.type == ShaderResourceType::SampledTexture || b.type == ShaderResourceType::CombinedTextureSampler || b.type == ShaderResourceType::StorageTexture)
 					{
-						const auto& textureProp = materialProperties[b.name];
+						const auto& textureProp = materialProperties["BindGroup"][b.name];
 
 						if (textureProp.IsDefined())
 						{

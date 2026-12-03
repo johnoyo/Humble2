@@ -79,6 +79,16 @@ namespace HBL2
 		TORUS,
 	};
 
+	// This enum is used mainly by the editor code when creating a new shader asset.
+	// It provides the main shader types that can be created by the user.
+	enum class HBL2_API ShaderAssetType : uint16_t
+	{
+		NONE = 0,
+		SURFACE,
+		COMPUTE,
+		FULLSCREEN,
+	};
+
 	struct AssetManagerSpecification
 	{
 		uint32_t Assets = 1024;

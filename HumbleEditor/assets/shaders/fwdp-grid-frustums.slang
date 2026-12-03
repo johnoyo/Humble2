@@ -1,3 +1,5 @@
+import common;
+
 // Common definitions
 struct ComputeShaderInput
 {

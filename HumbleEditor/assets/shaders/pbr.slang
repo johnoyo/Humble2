@@ -1,5 +1,6 @@
 // Common definitions
 
+import common;
 import lighting_common;
 
 extern struct LightProvider : ILightProvider;
@@ -46,6 +47,7 @@ Sampler2D u_RoughnessMap;
 [[vk::binding(4, 2)]]
 ConstantBuffer<Material> u_Material;
 
+[DynamicOffset]
 [[vk::binding(0, 3)]]
 ConstantBuffer<Object> u_Object;
 

@@ -251,16 +251,34 @@ namespace HBL2
             return {};
         }
 
+        // Load common module.
+        Slang::ComPtr<slang::IModule> commonModule;
+        Slang::ComPtr<slang::IBlob> diagnostics0;
+        commonModule = session->loadModule("common", diagnostics0.writeRef());
+
+        if (diagnostics0)
+        {
+            HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics0->getBufferPointer());
+            diagnostics0 = nullptr;
+        }
+
+        if (!commonModule)
+        {
+            HBL2_CORE_ERROR("Slang: Failed to load shader module");
+            return {};
+        }
+
+        // Load common lighting module if needed.
         Slang::ComPtr<slang::IModule> lightingCommonModule;
         if (attachLightingModules)
         {
-            Slang::ComPtr<slang::IBlob> diagnostics0;
-            lightingCommonModule = session->loadModule("lighting_common", diagnostics0.writeRef());
+            Slang::ComPtr<slang::IBlob> diagnostics1;
+            lightingCommonModule = session->loadModule("lighting_common", diagnostics1.writeRef());
 
-            if (diagnostics0)
+            if (diagnostics1)
             {
-                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics0->getBufferPointer());
-                diagnostics0 = nullptr;
+                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics1->getBufferPointer());
+                diagnostics1 = nullptr;
             }
 
             if (!lightingCommonModule)
@@ -270,16 +288,17 @@ namespace HBL2
             }
         }
 
+        // Load lighting provider module if needed.
         Slang::ComPtr<slang::IModule> lightingProviderModule;
         if (attachLightingModules)
         {
-            Slang::ComPtr<slang::IBlob> diagnostics1;
-            lightingProviderModule = session->loadModule(lightingProvider, diagnostics1.writeRef());
+            Slang::ComPtr<slang::IBlob> diagnostics2;
+            lightingProviderModule = session->loadModule(lightingProvider, diagnostics2.writeRef());
 
-            if (diagnostics1)
+            if (diagnostics2)
             {
-                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics1->getBufferPointer());
-                diagnostics1 = nullptr;
+                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics2->getBufferPointer());
+                diagnostics2 = nullptr;
             }
 
             if (!lightingProviderModule)
@@ -306,8 +325,10 @@ namespace HBL2
         }
 
         // Composite + link.
-        StaticDArray<slang::IComponentType*, 6> components;
+        StaticDArray<slang::IComponentType*, 8> components;
         components.push_back(slangModule);
+
+        components.push_back(commonModule);
 
         if (attachLightingModules)
         {
@@ -617,16 +638,34 @@ namespace HBL2
             return false;
         }
 
+        // Load common module.
+        Slang::ComPtr<slang::IModule> commonModule;
+        Slang::ComPtr<slang::IBlob> diagnostics0;
+        commonModule = session->loadModule("common", diagnostics0.writeRef());
+
+        if (diagnostics0)
+        {
+            HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics0->getBufferPointer());
+            diagnostics0 = nullptr;
+        }
+
+        if (!commonModule)
+        {
+            HBL2_CORE_ERROR("Slang: Failed to load shader module");
+            return {};
+        }
+
+        // Load common lighting module if needed.
         Slang::ComPtr<slang::IModule> lightingCommonModule;
         if (attachLightingModules)
         {
-            Slang::ComPtr<slang::IBlob> diagnostics0;
-            lightingCommonModule = session->loadModule("lighting_common", diagnostics0.writeRef());
+            Slang::ComPtr<slang::IBlob> diagnostics1;
+            lightingCommonModule = session->loadModule("lighting_common", diagnostics1.writeRef());
 
-            if (diagnostics0)
+            if (diagnostics1)
             {
-                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics0->getBufferPointer());
-                diagnostics0 = nullptr;
+                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics1->getBufferPointer());
+                diagnostics1 = nullptr;
             }
 
             if (!lightingCommonModule)
@@ -636,16 +675,17 @@ namespace HBL2
             }
         }
 
+        // Load lighting provider module if needed.
         Slang::ComPtr<slang::IModule> lightingProviderModule;
         if (attachLightingModules)
         {
-            Slang::ComPtr<slang::IBlob> diagnostics1;
-            lightingProviderModule = session->loadModule(lightingProvider, diagnostics1.writeRef());
+            Slang::ComPtr<slang::IBlob> diagnostics2;
+            lightingProviderModule = session->loadModule(lightingProvider, diagnostics2.writeRef());
 
-            if (diagnostics1)
+            if (diagnostics2)
             {
-                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics1->getBufferPointer());
-                diagnostics1 = nullptr;
+                HBL2_CORE_WARN("Slang diagnostics: {}", (const char*)diagnostics2->getBufferPointer());
+                diagnostics2 = nullptr;
             }
 
             if (!lightingProviderModule)

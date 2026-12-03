@@ -57,7 +57,8 @@ namespace HBL2
         virtual Handle<RenderPass> GetMainRenderPass() override { return m_RenderPasses[m_FrameNumber.load() % FRAME_OVERLAP]; }
         virtual Handle<RenderPass> GetImGuiRenderPass() override { return m_ImGuiRenderPasses[m_FrameNumber.load() % FRAME_OVERLAP]; }
         virtual Handle<RenderPass> GetRenderingRenderPass() override { return m_RenderingRenderPass; }
-        
+        virtual Handle<RenderPass> GetDepthOnlyRenderPass() override { return {}; } // TODO!
+
         virtual const uint32_t GetFrameIndex() const override { return m_FrameNumber.load() % FRAME_OVERLAP; }
         
         MtlFrameData& GetCurrentFrame() { return m_MtlFrames[m_FrameNumber.load() % FRAME_OVERLAP]; }

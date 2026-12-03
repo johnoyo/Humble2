@@ -437,27 +437,43 @@ namespace HBL2::Editor
 
 				if (ImGui::BeginMenu("Shader"))
 				{
-					if (ImGui::MenuItem("Unlit"))
+					if (ImGui::BeginMenu("Surface"))
 					{
-						m_SelectedShaderType = 0;
+						if (ImGui::MenuItem("Unlit"))
+						{
+							m_SelectedShaderType = ShaderAssetType::SURFACE;
+							m_SelectedShaderBuiltInType = BuiltInShader::UNLIT;
+							m_OpenShaderSetupPopup = true;
+						}
+
+						if (ImGui::MenuItem("Blinn-Phong"))
+						{
+							m_SelectedShaderType = ShaderAssetType::SURFACE;
+							m_SelectedShaderBuiltInType = BuiltInShader::BLINN_PHONG;
+							m_OpenShaderSetupPopup = true;
+						}
+
+						if (ImGui::MenuItem("PBR"))
+						{
+							m_SelectedShaderType = ShaderAssetType::SURFACE;
+							m_SelectedShaderBuiltInType = BuiltInShader::PBR;
+							m_OpenShaderSetupPopup = true;
+						}
+
+						ImGui::EndMenu();
+					}
+
+					if (ImGui::MenuItem("Compute"))
+					{
+						m_SelectedShaderType = ShaderAssetType::COMPUTE;
+						m_SelectedShaderBuiltInType = BuiltInShader::NONE;
 						m_OpenShaderSetupPopup = true;
 					}
 
-					if (ImGui::MenuItem("Blinn-Phong"))
+					if (ImGui::MenuItem("Fullscreen"))
 					{
-						m_SelectedShaderType = 1;
-						m_OpenShaderSetupPopup = true;
-					}
-
-					if (ImGui::MenuItem("PBR"))
-					{
-						m_SelectedShaderType = 2;
-						m_OpenShaderSetupPopup = true;
-					}
-
-					if (ImGui::MenuItem("Custom"))
-					{
-						m_SelectedShaderType = 3;
+						m_SelectedShaderType = ShaderAssetType::FULLSCREEN;
+						m_SelectedShaderBuiltInType = BuiltInShader::NONE;
 						m_OpenShaderSetupPopup = true;
 					}
 
@@ -764,17 +780,44 @@ namespace HBL2::Editor
 				});
 
 				std::string shaderSource;
+				ShaderType shaderType = ShaderType::NONE;
 
 				switch (m_SelectedShaderType)
 				{
-				case 0:
-					shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/unlit.slang");
+				case ShaderAssetType::SURFACE:
+					{
+						switch (m_SelectedShaderBuiltInType)
+						{
+						case BuiltInShader::UNLIT:
+							shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/unlit.slang");
+							shaderType = ShaderType::UNLIT;
+							break;
+						case BuiltInShader::BLINN_PHONG:
+							shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/blinn-phong.slang");
+							shaderType = ShaderType::LIT;
+							break;
+						case BuiltInShader::PBR:
+							shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/pbr.slang");
+							shaderType = ShaderType::LIT;
+							break;
+						default:
+							shaderSource = "";
+							shaderType = ShaderType::NONE;
+							break;
+						}
+					}
 					break;
-				case 1:
+				case ShaderAssetType::COMPUTE:
 					shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/blinn-phong.slang");
+					shaderType = ShaderType::COMPUTE;
 					break;
-				case 2:
+				case ShaderAssetType::FULLSCREEN:
 					shaderSource = ShaderUtilities::Get().ReadFile("assets/shaders/pbr.slang");
+					shaderType = ShaderType::FULLSCREEN;
+					break;
+				default:
+					shaderSource = "";
+					shaderType = ShaderType::NONE;
 					break;
 				}
 
@@ -785,12 +828,11 @@ namespace HBL2::Editor
 				if (shaderAssetHandle.IsValid())
 				{
 					ShaderSerializer serializer(shaderAssetHandle);
-					serializer.SerializeWithDefaultMetadata(m_SelectedShaderType);
+					serializer.SerializeWithDefaultMetadata(shaderType);
 				}
 
 				m_OpenShaderSetupPopup = false;
 				snprintf(m_ShaderNameBuffer, sizeof(m_ShaderNameBuffer), "%s", "NewShader");
-
 			}
 
 			ImGui::SameLine();
@@ -940,7 +982,7 @@ namespace HBL2::Editor
 
 					for (const auto& b : descriptorSet.bindings)
 					{
-						if (b.type == ShaderResourceType::UniformBuffer)
+						if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
 						{
 							auto& uniformBufferBytes = m_ShaderUniformBufferData[m_ShaderUniformBufferSize++];
 							uniformBufferBytes.resize(b.size);

@@ -233,7 +233,7 @@ namespace HBL2
         return nullptr;
     }
 
-    Handle<BindGroupLayout> ShaderReflectionData::GetBindGroupLayout(uint32_t set)
+    Handle<BindGroupLayout> ShaderReflectionData::GetBindGroupLayout(uint32_t set) const
     {
         for (const auto& descriptorSet : descriptorSets)
         {
@@ -274,7 +274,8 @@ namespace HBL2
                         .type = textureType,
                     });
                 }
-                else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
+                else if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset
+                      || b.type == ShaderResourceType::StorageBuffer || b.type == ShaderResourceType::StorageBufferReadOnly)
                 {
                     BufferBindingType bufferType;
 
@@ -282,6 +283,9 @@ namespace HBL2
                     {
                     case ShaderResourceType::UniformBuffer:
                         bufferType = BufferBindingType::UNIFORM;
+                        break;
+                    case ShaderResourceType::UniformBufferDynamicOffset:
+                        bufferType = BufferBindingType::UNIFORM_DYNAMIC_OFFSET;
                         break;
                     case ShaderResourceType::StorageBuffer:
                         bufferType = BufferBindingType::STORAGE;
@@ -665,6 +669,21 @@ namespace HBL2
                 }
             }
 
+            if (resourceType == ShaderResourceType::UniformBuffer)
+            {
+                slang::VariableReflection* var = param->getVariable();
+
+                for (unsigned i = 0; i < var->getUserAttributeCount(); ++i)
+                {
+                    slang::Attribute* a = var->getUserAttributeByIndex(i);
+                    if (strcmp(a->getName(), "DynamicOffset") == 0)
+                    {
+                        resourceType = ShaderResourceType::UniformBufferDynamicOffset;
+                        break;
+                    }
+                }
+            }
+
             // Determine which stage this binding is used in.
             BitFlags<ShaderStage> stageMask = { ShaderStage::NONE };
             for (uint32_t ep = 0; ep < layout->getEntryPointCount(); ++ep)
@@ -972,6 +991,7 @@ namespace HBL2
         switch (type)
         {
         case ShaderResourceType::UniformBuffer:  return "UniformBuffer";
+        case ShaderResourceType::UniformBufferDynamicOffset:  return "UniformBufferDynamicOffset";
         case ShaderResourceType::StorageBuffer:  return "StorageBuffer";
         case ShaderResourceType::SampledTexture: return "SampledTexture";
         case ShaderResourceType::CombinedTextureSampler: return "CombinedTextureSampler";

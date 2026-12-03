@@ -19,7 +19,7 @@ namespace HBL2
 	public:
 		ShaderSerializer(Handle<Asset> shaderAsset);
 
-		void SerializeWithDefaultMetadata(uint32_t shaderType);
+		void SerializeWithDefaultMetadata(ShaderType shaderType);
 		void SerializeBindGroupResources(const ShaderDataDescriptor&& desc);
 		void SerializeNewVariant(const ShaderDescriptor::RenderPipeline::PackedVariant& newVariant);
 

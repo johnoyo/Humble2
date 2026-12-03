@@ -1,9 +1,10 @@
 Material:
   Shader: 3898477126447517765
-  u_AlbedoMap: 0
-  u_Material:
-    Color: [0.965686262, 0.801118612, 0.0331363045, 1]
-    Glossiness: 1
+  BindGroup:
+    u_AlbedoMap: 0
+    u_Material:
+      Color: [0.965686262, 0.801118612, 0.0331363045, 1]
+      Glossiness: 1
   RasterState:
     Topology: 3
     PolygonMode: 0

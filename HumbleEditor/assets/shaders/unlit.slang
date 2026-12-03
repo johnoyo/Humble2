@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct Camera
 {
     float4x4 ViewProjection;
@@ -25,6 +27,7 @@ Sampler2D u_AlbedoMap;
 [[vk::binding(1, 2)]]
 ConstantBuffer<Material> u_Material;
 
+[DynamicOffset]
 [[vk::binding(0, 3)]]
 ConstantBuffer<Object> u_Object;
 

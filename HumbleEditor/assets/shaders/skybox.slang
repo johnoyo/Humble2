@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 struct Camera
 {
     float4x4 ViewProjection;

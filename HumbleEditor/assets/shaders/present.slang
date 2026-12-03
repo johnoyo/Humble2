@@ -1,5 +1,7 @@
 // Common definitions
 
+import common;
+
 [[vk::binding(0, 0)]]
 Sampler2D u_FullScreenTexture;
 

@@ -1,3 +1,5 @@
+import common;
+
 struct InputVertex
 {
 	float p[3];

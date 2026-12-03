@@ -615,7 +615,7 @@ namespace HBL2
 		std::array<const char*, 2> entryPoints{};
 		uint32_t shaderModuleCount = 0;
 
-		if (desc.type == ShaderType::RASTERIZATION)
+		if (desc.type == ShaderKind::RASTERIZATION)
 		{
 			// Vertex shader module.
 			{

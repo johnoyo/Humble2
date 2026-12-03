@@ -148,9 +148,12 @@ namespace HBL2
         }
         
         VulkanRenderPass* vkRenderingRenderPass = m_ResourceManager->GetRenderPass(m_RenderingRenderPass);
-        vkRenderingRenderPass->Destroy();
-        
+        vkRenderingRenderPass->Destroy();        
         m_ResourceManager->DeleteRenderPassLayout(m_RenderPassLayout);
+
+		VulkanRenderPass* vkDepthOnlyRenderPass = m_ResourceManager->GetRenderPass(m_DepthOnlyRenderPass);
+		vkDepthOnlyRenderPass->Destroy();
+        m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
 
 		for (int i = 0; i < m_SwapChainColorTextures.size(); i++)
 		{
@@ -683,6 +686,14 @@ namespace HBL2
                 { .depthTarget = true, .colorTargets = 1, },
             },
         });
+
+		m_DepthOnlyRenderPassLayout = ResourceManager::Instance->CreateRenderPassLayout({
+			.debugName = "depth-only-renderpass-layout",
+			.depthTargetFormat = Format::D32_FLOAT,
+			.subPasses = {
+				{ .depthTarget = true, },
+			},
+		});
         
 		for (int i = 0; i < swapChainImageCount; i++)
 		{
@@ -767,6 +778,22 @@ namespace HBL2
                 },
             },
         });
+
+		// Render passes for offscreen rendering.
+		// We only need that to pass the VkRenderPass to the shader creation in the EditorAssetManager flow.
+		// So no need to create a FrameBuffer here at all or have it per frame in flight.
+		m_DepthOnlyRenderPass = m_ResourceManager->CreateRenderPass({
+			.debugName = "depth-only-renderpass",
+			.layout = m_DepthOnlyRenderPassLayout,
+			.depthTarget = {
+				.loadOp = LoadOperation::CLEAR,
+				.storeOp = StoreOperation::STORE,
+				.stencilLoadOp = LoadOperation::DONT_CARE,
+				.stencilStoreOp = StoreOperation::DONT_CARE,
+				.prevUsage = TextureLayout::UNDEFINED,
+				.nextUsage = TextureLayout::DEPTH_STENCIL_ATTACHMENT,
+			}
+		});
 	}
 
 	void VulkanRenderer::CreateDescriptorPool()

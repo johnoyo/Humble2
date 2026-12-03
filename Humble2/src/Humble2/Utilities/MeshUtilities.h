@@ -33,9 +33,6 @@ namespace HBL2
 		UFbxLoader* m_UFbxLoader = nullptr;
 		FastGltfLoader* m_FastGltfLoader = nullptr;
 
-		PoolReservation* m_Reservation = nullptr;
-		Arena m_Arena;
-
 		static MeshUtilities* s_Instance;
 	};
 }

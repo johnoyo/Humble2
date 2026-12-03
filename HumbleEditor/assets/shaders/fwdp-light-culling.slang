@@ -1,3 +1,5 @@
+import common;
+
 // Global variables
 struct DispatchParams
 {

@@ -218,7 +218,7 @@ namespace HBL2
 
 		m_SkinningComputeShader = ResourceManager::Instance->CreateShader({
 			.debugName = "skinning-compute-shader",
-			.type = ShaderType::COMPUTE,
+			.type = ShaderKind::COMPUTE,
 			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
 			.bindGroups {
 				m_SkinningBindGroupLayout.Get(),	// (0)
@@ -321,7 +321,7 @@ namespace HBL2
 
 		m_EquirectToSkyboxShader = ResourceManager::Instance->CreateShader({
 			.debugName = "compute-shader",
-			.type = ShaderType::COMPUTE,
+			.type = ShaderKind::COMPUTE,
 			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
 			.bindGroups {
 				m_EquirectToSkyboxBindGroupLayout.Get(),	// (0)

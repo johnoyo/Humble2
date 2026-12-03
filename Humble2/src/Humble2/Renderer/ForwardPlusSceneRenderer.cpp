@@ -657,7 +657,7 @@ namespace HBL2
 
 		m_GridFrustumsComputeShader = ResourceManager::Instance->CreateShader({
 			.debugName = "grid-frustums-compute-shader",
-			.type = ShaderType::COMPUTE,
+			.type = ShaderKind::COMPUTE,
 			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
 			.bindGroups {
 				m_GridFrustumsBindGroupLayout.Get(),	// (0)
@@ -703,7 +703,7 @@ namespace HBL2
 
 		m_LightCullingComputeShader = ResourceManager::Instance->CreateShader({
 			.debugName = "light-culling-compute-shader",
-			.type = ShaderType::COMPUTE,
+			.type = ShaderKind::COMPUTE,
 			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
 			.bindGroups {
 				m_LightCullingBindGroupLayout.Get(),	// (0)
