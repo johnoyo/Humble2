@@ -386,6 +386,14 @@ namespace HBL2
 	struct MaterialDescriptor
 	{
 		const char* debugName;
+		Handle<Asset> shaderAsset;
+		Handle<BindGroup> drawBindGroup;
+		Handle<BindGroup> materialBindGroup;
+	};
+
+	struct MaterialDescriptorAlt
+	{
+		const char* debugName;
 		Handle<Shader> shader;
 		Handle<BindGroup> drawBindGroup;
 		Handle<BindGroup> materialBindGroup;

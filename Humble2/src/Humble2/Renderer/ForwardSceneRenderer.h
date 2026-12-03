@@ -104,15 +104,12 @@ namespace HBL2
         Handle<RenderPass> m_ShadowRenderPassClear;
 		Handle<RenderPass> m_ShadowRenderPassLoad;
 		Handle<Shader> m_ShadowPrePassShader;
-		Handle<Material> m_ShadowPrePassMaterial;
 		ShaderDescriptor::RenderPipeline::PackedVariant m_ShadowPrePassMaterialHash = g_NullVariant;
 
 		// Depth pre pass resources.
 		Handle<RenderPassLayout> m_DepthOnlyRenderPassLayout;
 		Handle<RenderPass> m_DepthOnlyRenderPass;
-		Handle<Material> m_DepthOnlyMaterial;
 		ShaderDescriptor::RenderPipeline::PackedVariant m_DepthOnlyMaterialHash = g_NullVariant;
-		Handle<Material> m_DepthOnlySpriteMaterial;
 		ShaderDescriptor::RenderPipeline::PackedVariant m_DepthOnlySpriteMaterialHash = g_NullVariant;
 		Handle<BindGroup> m_DepthOnlyMeshBindGroup;
 		Handle<BindGroup> m_DepthOnlySpriteBindGroup;

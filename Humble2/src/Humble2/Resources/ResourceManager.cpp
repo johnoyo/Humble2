@@ -99,6 +99,10 @@ namespace HBL2
 	{
 		return m_MaterialPool.Insert(std::forward<const MaterialDescriptor>(desc));
 	}
+	Handle<Material> ResourceManager::CreateMaterial(const MaterialDescriptorAlt&& desc)
+	{
+		return m_MaterialPool.Insert(std::forward<const MaterialDescriptorAlt>(desc));
+	}
 	void ResourceManager::ReimportMaterial(Handle<Material> handle, const MaterialDescriptor&& desc)
 	{
 		Material* mat = m_MaterialPool.Get(handle);

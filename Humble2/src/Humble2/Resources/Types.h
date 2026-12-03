@@ -140,14 +140,16 @@ namespace HBL2
 	{
 		Material() = default;
 		Material(const MaterialDescriptor&& desc);
+		Material(const MaterialDescriptorAlt&& desc);
 
 		void Reimport(const MaterialDescriptor&& desc);
+		void Reimport(const MaterialDescriptorAlt&& desc);
 		void SetGlobalShaderBuffer(uint32_t index, void* userData) const;
 		void SetBuffer(uint32_t index, void* userData) const;
 		void Destroy();
 
 		const char* DebugName = "";
-		Handle<Shader> Shader;
+		RefHandle<Asset> ShaderAsset;
 		RefHandle<BindGroup> DrawBindGroup;
 		RefHandle<BindGroup> MaterialBindGroup;
 

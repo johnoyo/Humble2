@@ -138,7 +138,9 @@ namespace HBL2
 		EventDispatcher::Get().Deregister<SceneChangeEvent>(m_SceneChangeEventHandle);
 
 		m_ResourceManager->DeleteBuffer(m_QuadVertexBuffer);
-		m_ResourceManager->DeleteShader(m_PresentShader);
+
+		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
+		// So we dont explicitly delete it here anymore, it happens automatically.
 		m_ResourceManager->DeleteMaterial(m_QuadMaterial);
 
 		// Skinning compute pass clean up.

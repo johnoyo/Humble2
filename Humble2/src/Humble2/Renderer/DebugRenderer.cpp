@@ -222,7 +222,8 @@ namespace HBL2
 		m_ResourceManager->DeleteRenderPassLayout(m_DebugRenderPassLayout);
 		m_ResourceManager->DeleteRenderPass(m_DebugRenderPass);
 
-		m_ResourceManager->DeleteShader(m_DebugShader);
+		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
+		// So we dont explicitly delete it here anymore, it happens automatically.
 		m_ResourceManager->DeleteMaterial(m_DebugLineMaterial);
 		m_ResourceManager->DeleteMaterial(m_DebugFillMaterial);
 		m_ResourceManager->DeleteMaterial(m_DebugWireMaterial);

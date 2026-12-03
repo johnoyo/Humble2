@@ -66,10 +66,12 @@ namespace HBL2
 			.debugName = "srp-shader",
 			.VS { .code = compilationData.vertexShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[0].name.c_str() },
 			.FS { .code = compilationData.fragmentShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[1].name.c_str() },
-			.bindGroups = { {}/*reflectionData.BindGroupLayout*/ },
+			.bindGroups = { outReflectionData.GetBindGroupLayout(0) },
 			.renderPipeline {
 				.vertexBufferBindings = outReflectionData.vertexBufferBindings,
 				.variants = { variant },
+				.specializationConstantsPerVariant = outReflectionData.GetSpecializationConstantsPerVariant({ variant }),
+
 			},
 			.renderPass = renderPass,
 		});

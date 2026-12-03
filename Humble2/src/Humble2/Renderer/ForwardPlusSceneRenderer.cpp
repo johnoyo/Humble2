@@ -186,7 +186,6 @@ namespace HBL2
         m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassClear);
 		m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassLoad);
 		m_ResourceManager->DeleteShader(m_ShadowPrePassShader);
-		m_ResourceManager->DeleteMaterial(m_ShadowPrePassMaterial);
 
 		// Depth pre pass clean up.
 		m_ResourceManager->DeleteShader(m_DepthOnlyShader);
@@ -194,9 +193,6 @@ namespace HBL2
 
 		m_ResourceManager->DeleteBindGroup(m_DepthOnlyMeshBindGroup);
 		m_ResourceManager->DeleteBindGroup(m_DepthOnlySpriteBindGroup);
-
-		m_ResourceManager->DeleteMaterial(m_DepthOnlyMaterial);
-		m_ResourceManager->DeleteMaterial(m_DepthOnlySpriteMaterial);
 
 		m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
 		m_ResourceManager->DeleteRenderPass(m_DepthOnlyRenderPass);
@@ -223,10 +219,11 @@ namespace HBL2
 		// Skybox pass clean up.
 		m_SkyboxGlobalBindGroupLayout.Release();
 		m_ResourceManager->DeleteBindGroup(m_SkyboxGlobalBindGroup);
-		m_ResourceManager->DeleteShader(m_SkyboxShader);
 		m_SkyboxBindGroupLayout.Release();
 		m_ResourceManager->DeleteBuffer(m_CubeMeshBuffer);
 		m_ResourceManager->DeleteMesh(m_CubeMesh);
+		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
+		// So we dont explicitly delete it here anymore, it happens automatically.
 
 		// Post process pass clean up.
 		m_ResourceManager->DeleteBuffer(m_PostProcessBuffer);
@@ -512,16 +509,6 @@ namespace HBL2
 			.renderPass = m_ShadowRenderPassClear,
 		});
 
-		// Create shadow pre-pass material.
-		m_ShadowPrePassMaterial = ResourceManager::Instance->CreateMaterial({
-			.debugName = "shadow-pre-pass-material",
-			.shader = m_ShadowPrePassShader,
-			.drawBindGroup = m_DepthOnlyMeshBindGroup,
-		});
-
-		Material* mat = ResourceManager::Instance->GetMaterial(m_ShadowPrePassMaterial);
-		mat->VariantHash = variant;
-
 		m_ShadowPrePassMaterialHash = variant;
 	}
 
@@ -616,25 +603,6 @@ namespace HBL2
 			},
 			.renderPass = m_DepthOnlyRenderPass,
 		});
-
-		// Create pre-pass materials.
-		m_DepthOnlyMaterial = ResourceManager::Instance->CreateMaterial({
-			.debugName = "depth-only-mesh-material",
-			.shader = m_DepthOnlyShader,
-			.drawBindGroup = m_DepthOnlyMeshBindGroup,
-		});
-
-		Material* mat0 = ResourceManager::Instance->GetMaterial(m_DepthOnlyMaterial);
-		mat0->VariantHash = variant;
-
-		m_DepthOnlySpriteMaterial = ResourceManager::Instance->CreateMaterial({
-			.debugName = "depth-only-sprite-material",
-			.shader = m_DepthOnlySpriteShader,
-			.drawBindGroup = m_DepthOnlySpriteBindGroup,
-		});
-
-		Material* mat1 = ResourceManager::Instance->GetMaterial(m_DepthOnlySpriteMaterial);
-		mat1->VariantHash = variant;
 
 		m_DepthOnlyMaterialHash = variant;
 		m_DepthOnlySpriteMaterialHash = m_DepthOnlyMaterialHash;
@@ -863,9 +831,10 @@ namespace HBL2
 			.VS { .code = skyboxShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
 			.FS { .code = skyboxShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
 			.bindGroups {
-				m_SkyboxGlobalBindGroupLayout.Get(),			// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused
+				m_SkyboxGlobalBindGroupLayout.Get(),			// (0) Global bind group 
+				Renderer::Instance->GetEmptyBindingsLayout(),	// (1) Unused
 				m_SkyboxBindGroupLayout.Get(),					// (2)
+				Renderer::Instance->GetEmptyBindingsLayout(),	// (3) Unused
 			},
 			.renderPipeline {
 				.vertexBufferBindings = {
@@ -1113,6 +1082,13 @@ namespace HBL2
 							return;
 						}
 
+						Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(material->ShaderAsset.Get());
+
+						if (!shaderHandle.IsValid())
+						{
+							return;
+						}
+
 						Handle<Mesh> meshHandle = AssetManager::Instance->GetAsset<Mesh>(staticMesh.Mesh.Get());
 						Mesh* mesh = ResourceManager::Instance->GetMesh(meshHandle);
 
@@ -1140,8 +1116,8 @@ namespace HBL2
 						if (!material->VariantHash.blendEnabled)
 						{
 							sceneRenderData->m_MeshOpaqueDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.IndexBuffer = meshPart.IndexBuffer,
 								.VertexBuffer = meshPart.VertexBuffers[0],
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
@@ -1177,8 +1153,8 @@ namespace HBL2
 						else
 						{
 							sceneRenderData->m_MeshTransparentDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.IndexBuffer = meshPart.IndexBuffer,
 								.VertexBuffer = meshPart.VertexBuffers[0],
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
@@ -1237,6 +1213,13 @@ namespace HBL2
 							return;
 						}
 
+						Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(material->ShaderAsset.Get());
+
+						if (!shaderHandle.IsValid())
+						{
+							return;
+						}
+
 						// Retrieve skinned mesh component.
 						Entity meshEntity = m_Scene->FindEntityByUUID(skinnedSubMesh.SkinnedMeshUUID);
 
@@ -1276,8 +1259,8 @@ namespace HBL2
 						if (!material->VariantHash.blendEnabled)
 						{
 							sceneRenderData->m_MeshOpaqueDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.IndexBuffer = meshPart.IndexBuffer,
 								.VertexBuffer = vertexBuffer,
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
@@ -1313,8 +1296,8 @@ namespace HBL2
 						else
 						{
 							sceneRenderData->m_MeshTransparentDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.IndexBuffer = meshPart.IndexBuffer,
 								.VertexBuffer = vertexBuffer,
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
@@ -1377,6 +1360,13 @@ namespace HBL2
 							return;
 						}
 
+						Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(material->ShaderAsset.Get());
+
+						if (!shaderHandle.IsValid())
+						{
+							return;
+						}
+
 						// Bump allocate and set per draw data.
 						auto alloc = m_UniformRingBuffer->BumpAllocate<PerDrawDataSprite>();
 						alloc.Data->Model = transform.WorldMatrix;
@@ -1386,8 +1376,8 @@ namespace HBL2
 						if (!material->VariantHash.blendEnabled)
 						{
 							sceneRenderData->m_SpriteOpaqueDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.VertexBuffer = m_VertexBuffer,
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
 								.BindGroup = material->DrawBindGroup.Get(),
@@ -1411,8 +1401,8 @@ namespace HBL2
 						else
 						{
 							sceneRenderData->m_SpriteTransparentDraws.Insert({
-								.Shader = material->Shader,
-								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(material->Shader, material->VariantHash),
+								.Shader = shaderHandle,
+								.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, material->VariantHash),
 								.VertexBuffer = m_VertexBuffer,
 								.MaterialBindGroup = material->MaterialBindGroup.Get(),
 								.BindGroup = material->DrawBindGroup.Get(),

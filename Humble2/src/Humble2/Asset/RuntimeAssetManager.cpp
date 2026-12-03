@@ -529,11 +529,12 @@ namespace HBL2
             stream.ReadRaw<uint32_t>(materialType);
         }
 
-        // Retrieve shader handle.
-        Handle<Shader> shaderHandle;
+        // Retrieve shader asset handle.
+        Handle<Asset> shaderAssetHandle;
         {
             stream.ReadRaw<UUID>(materialAssetPackFormat.Data.ShaderUUID);
-            shaderHandle = AssetManager::Instance->GetAsset<Shader>(materialAssetPackFormat.Data.ShaderUUID);
+            shaderAssetHandle = AssetManager::Instance->GetHandleFromUUID(materialAssetPackFormat.Data.ShaderUUID);
+            AssetManager::Instance->GetAsset<Shader>(materialAssetPackFormat.Data.ShaderUUID);
         }
 
         // Retrieve material bind group.
@@ -656,7 +657,7 @@ namespace HBL2
         // Create material resource.
         auto material = ResourceManager::Instance->CreateMaterial({
             .debugName = "runtime-material",
-            .shader = shaderHandle,
+            .shaderAsset = shaderAssetHandle,
             .drawBindGroup = drawBindings,
             .materialBindGroup = materialBindGroup,
         });

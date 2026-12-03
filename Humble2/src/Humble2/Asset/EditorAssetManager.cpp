@@ -1779,6 +1779,7 @@ namespace HBL2
 				HBL2_CORE_ERROR("Material {0} has an ill-formed metadata file.", materialPath);
 			}
 
+			// Validate retrieved shader UUID.
 			for (const auto builtInAssetHandle : m_BuiltInAssets)
 			{
 				Asset* shaderAsset = AssetManager::Instance->GetAssetMetadata(builtInAssetHandle);
@@ -1812,7 +1813,7 @@ namespace HBL2
 
 			auto material = ResourceManager::Instance->CreateMaterial({
 				.debugName = strdup(std::format("{}-material", materialName).c_str()),
-				.shader = shaderHandle,
+				.shaderAsset = shaderAssetHandle,
 				.drawBindGroup = drawBindings,
 				.materialBindGroup = materialBindGroup,
 			});
@@ -2311,12 +2312,13 @@ namespace HBL2
 		{
 			// Shader reload.
 			UUID shaderUUID = materialProperties["Shader"].as<UUID>();
-			Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(shaderUUID);
+			Handle<Asset> shaderAssetHandle = AssetManager::Instance->GetHandleFromUUID(shaderUUID);
+			AssetManager::Instance->GetAsset<Shader>(shaderAssetHandle);
 
 			// If the shader is the same, reload it first.
-			if (shaderHandle == mat->Shader)
+			if (shaderAssetHandle == mat->ShaderAsset.Get())
 			{
-				shaderHandle = ReloadAsset<Shader>(shaderUUID);
+				ReloadAsset<Shader>(shaderAssetHandle);
 			}
 
 			// Now that we have the up to date shader, do a full reimport of the material.
@@ -2354,7 +2356,6 @@ namespace HBL2
 				metaDataStream.close();
 			}
 
-			auto shaderAssetHandle = AssetManager::Instance->GetHandleFromUUID(shaderUUID);
 			Asset* shaderAsset = AssetManager::Instance->GetAssetMetadata(shaderAssetHandle);
 
 			const auto& filesystemPath = Project::GetAssetFileSystemPath(shaderAsset->FilePath);
@@ -2387,7 +2388,7 @@ namespace HBL2
 
 			ResourceManager::Instance->ReimportMaterial(materialHandle, {
 				.debugName = strdup(std::format("{}-material", materialName).c_str()),
-				.shader = shaderHandle,
+				.shaderAsset = shaderAssetHandle,
 				.drawBindGroup = mat->DrawBindGroup.Get(),
 				.materialBindGroup = materialBindGroup,
 			});

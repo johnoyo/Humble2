@@ -2,6 +2,7 @@
 
 #include "ResourceManager.h"
 #include "Renderer/Renderer.h"
+#include "Asset/AssetManager.h"
 
 namespace HBL2
 {
@@ -113,23 +114,44 @@ namespace HBL2
 		Reimport(std::forward<const MaterialDescriptor>(desc));
 	}
 
+	Material::Material(const MaterialDescriptorAlt&& desc)
+	{
+		Reimport(std::forward<const MaterialDescriptorAlt>(desc));
+	}
+
 	void Material::Reimport(const MaterialDescriptor&& desc)
 	{
 		DebugName = desc.debugName;
-		Shader = desc.shader;
+		ShaderAsset = desc.shaderAsset;
+		DrawBindGroup = desc.drawBindGroup;
+		MaterialBindGroup = desc.materialBindGroup;
+	}
+
+	void Material::Reimport(const MaterialDescriptorAlt&& desc)
+	{
+		Handle<Asset> shaderAsset = AssetManager::Instance->CreateMemoryOnlyAsset({
+			.debugName = "material-shader-asset",
+			.type = AssetType::Shader,
+			.packedAssetResourceHandle = desc.shader.Pack(),
+		});
+
+		DebugName = desc.debugName;
+		ShaderAsset = shaderAsset;
 		DrawBindGroup = desc.drawBindGroup;
 		MaterialBindGroup = desc.materialBindGroup;
 	}
 
 	void Material::SetGlobalShaderBuffer(uint32_t index, void* userData) const
 	{
-		Handle<BindGroup> shaderBindGroup = ResourceManager::Instance->GetShaderGlobalBindGroup(Shader);
+		Handle<Shader> shader = AssetManager::Instance->GetAsset<Shader>(ShaderAsset.Get());
+
+		Handle<BindGroup> shaderBindGroup = ResourceManager::Instance->GetShaderGlobalBindGroup(shader);
 		ResourceManager::Instance->SetBufferData(shaderBindGroup, index, userData);
 
 		// Submit to render thread, to avoid modifying the data while the render thread renders the previous frame.
-		Renderer::Instance->Submit([this, index]()
+		Renderer::Instance->Submit([shader, index]()
 		{
-			Handle<BindGroup> shaderBindGroup = ResourceManager::Instance->GetShaderGlobalBindGroup(Shader);
+			Handle<BindGroup> shaderBindGroup = ResourceManager::Instance->GetShaderGlobalBindGroup(shader);
 			ResourceManager::Instance->MapBufferData(shaderBindGroup, index);
 		});
 	}
@@ -147,6 +169,7 @@ namespace HBL2
 
 	void Material::Destroy()
 	{
+		ShaderAsset.Release();
 		DrawBindGroup.Release();
 		MaterialBindGroup.Release();
 	}

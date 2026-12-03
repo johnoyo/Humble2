@@ -2,6 +2,8 @@
 
 #include "SlangReflection.h"
 #include "YamlUtilities.h"
+#include "JobSystem.h"
+#include "Collections/StaticFunction.h"
 
 #include <glm/glm.hpp>
 #include <yaml-cpp/yaml.h>
