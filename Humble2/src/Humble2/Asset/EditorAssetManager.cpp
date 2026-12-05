@@ -688,12 +688,42 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(shadowPrePassShaderAssetHandle, &ctx);
 
+		// Depth only pre-pass mesh shader.
+		auto prePassMeshShaderAssetHandle = CreateAsset({
+			.debugName = "depth-pre-pass-mesh-shader-asset",
+			.filePath = "assets/shaders/depth-pre-pass-mesh.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(prePassMeshShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::DEPTH_ONLY);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(prePassMeshShaderAssetHandle, &ctx);
+
+		// Depth only pre-pass sprite shader.
+		auto prePassSpriteShaderAssetHandle = CreateAsset({
+			.debugName = "depth-pre-pass-sprite-shader-asset",
+			.filePath = "assets/shaders/depth-pre-pass-sprite.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(prePassSpriteShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::DEPTH_ONLY);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(prePassSpriteShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
 		m_BuiltInAssets.push_back(blinnPhongShaderAssetHandle);
 		m_BuiltInAssets.push_back(pbrShaderAssetHandle);
 		m_BuiltInAssets.push_back(shadowPrePassShaderAssetHandle);
+		m_BuiltInAssets.push_back(prePassMeshShaderAssetHandle);
+		m_BuiltInAssets.push_back(prePassSpriteShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -701,6 +731,8 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::BLINN_PHONG] = blinnPhongShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::PBR] = pbrShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::SHADOW_MAPPING_PRE_PASS] = shadowPrePassShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_MESH] = prePassMeshShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_SPRITE] = prePassSpriteShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);

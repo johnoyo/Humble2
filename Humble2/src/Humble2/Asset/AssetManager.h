@@ -58,6 +58,8 @@ namespace HBL2
 		BLINN_PHONG,
 		PBR,
 		SHADOW_MAPPING_PRE_PASS,
+		DEPTH_ONLY_PRE_PASS_MESH,
+		DEPTH_ONLY_PRE_PASS_SPRITE,
 	};
 
 	enum class HBL2_API BuiltInMaterial : uint16_t

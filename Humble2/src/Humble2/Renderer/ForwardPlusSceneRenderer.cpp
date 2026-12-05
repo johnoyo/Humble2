@@ -185,12 +185,8 @@ namespace HBL2
 		m_ResourceManager->DeleteTexture(m_ShadowAtlasTexture);
         m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassClear);
 		m_ResourceManager->DeleteRenderPass(m_ShadowRenderPassLoad);
-		m_ResourceManager->DeleteShader(m_ShadowPrePassShader);
 
 		// Depth pre pass clean up.
-		m_ResourceManager->DeleteShader(m_DepthOnlyShader);
-		m_ResourceManager->DeleteShader(m_DepthOnlySpriteShader);
-
 		m_ResourceManager->DeleteBindGroup(m_DepthOnlyMeshBindGroup);
 		m_ResourceManager->DeleteBindGroup(m_DepthOnlySpriteBindGroup);
 
@@ -477,43 +473,20 @@ namespace HBL2
             }
         });
 
-		// Create shadow pre-pass shader.
-		const auto& shadowPrePassShaderData = ShaderUtilities::Get().Compile("assets/shaders/shadow-mapping-pre-pass.slang", (ShaderReflectionData*)nullptr, false);
+		// Get shadow pre-pass shader.
+		Handle<Asset> shadowPrePassShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::SHADOW_MAPPING_PRE_PASS);
+		m_ShadowPrePassShader = AssetManager::Instance->GetAsset<Shader>(shadowPrePassShaderAsset);
 
-		ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
-		variant.colorOutput = false;
-		variant.blendEnabled = false;
-		variant.depthCompare = (packed_size)Compare::LESS;
-		variant.depthWrite = true;
-		variant.cullMode = (packed_size)CullMode::FRONT;
-
-		m_ShadowPrePassShader = ResourceManager::Instance->CreateShader({
-			.debugName = "shadow-pre-pass-shader",
-			.VS { .code = shadowPrePassShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS { .code = shadowPrePassShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_ShadowBindingsLayout.Get(),					// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (1)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (2)
-				Renderer::Instance->GetDynamicBindingsLayout(), // (3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 32,
-						.attributes = {
-							{ .byteOffset = 0,  .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 12, .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 24, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = m_ShadowRenderPassClear,
-		});
-
-		m_ShadowPrePassMaterialHash = variant;
+		// NOTE (John): It must be kept in sync with shadow-mapping-pre-pass.slang.hblshader file,
+		// since the material is not a source asset but created at runtime, so it doesnt get
+		// the variant data from anywhere and they need to be provided manually.
+		// As the variant key in the metadata file use the m_ShadowPrePassMaterialHash.Key() value.
+		m_ShadowPrePassMaterialHash = {};
+		m_ShadowPrePassMaterialHash.colorOutput = false;
+		m_ShadowPrePassMaterialHash.blendEnabled = false;
+		m_ShadowPrePassMaterialHash.depthCompare = (packed_size)Compare::LESS;
+		m_ShadowPrePassMaterialHash.depthWrite = true;
+		m_ShadowPrePassMaterialHash.cullMode = (packed_size)CullMode::FRONT;
 	}
 
 	void ForwardPlusSceneRenderer::DepthPrePassSetup()
@@ -546,70 +519,26 @@ namespace HBL2
 			});
 		});
 
-		// Create pre-pass shaders.
-		const auto& prePassShaderData = ShaderUtilities::Get().Compile("assets/shaders/depth-pre-pass-mesh.slang", (ShaderReflectionData*)nullptr, false);
+		// Get depth only pre-pass mesh shader.
+		Handle<Asset> prePassShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::DEPTH_ONLY_PRE_PASS_MESH);
+		m_DepthOnlyShader = AssetManager::Instance->GetAsset<Shader>(prePassShaderAsset);
 
+		// Get depth only pre-pass sprite shader.
+		Handle<Asset> prePassSpriteShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::DEPTH_ONLY_PRE_PASS_SPRITE);
+		m_DepthOnlySpriteShader = AssetManager::Instance->GetAsset<Shader>(prePassSpriteShaderAsset);
+
+		// NOTE (John): It must be kept in sync with depth-pre-pass-mesh.slang.hblshader and 
+		// depth-pre-pass-sprite.slang.hblshader files, since the material is not a source asset but created at runtime,
+		// so it doesnt get the variant data from anywhere and they need to be provided manually.
+		// As the variant key in the metadata file use the variant.Key() value.
 		ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
 		variant.colorOutput = false;
 		variant.blendEnabled = false;
 		variant.depthCompare = (packed_size)Compare::LESS;
 		variant.depthWrite = true;
 
-		m_DepthOnlyShader = ResourceManager::Instance->CreateShader({
-			.debugName = "mesh-pre-pass-shader",
-			.VS {.code = prePassShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS {.code = prePassShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_GlobalBindingsLayout2D.Get(),						// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),		// Unused (1)
-				Renderer::Instance->GetEmptyBindingsLayout(),		// Unused (2)
-				Renderer::Instance->GetDynamicBindingsLayout(),		// (3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 32,
-						.attributes = {
-							{ .byteOffset = 0,  .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 12, .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 24, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = m_DepthOnlyRenderPass,
-		});
-
-		const auto& prePassSpriteShaderData = ShaderUtilities::Get().Compile("assets/shaders/depth-pre-pass-sprite.slang", (ShaderReflectionData*)nullptr, false);
-
-		m_DepthOnlySpriteShader = ResourceManager::Instance->CreateShader({
-			.debugName = "sprite-pre-pass-shader",
-			.VS {.code = prePassSpriteShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS {.code = prePassSpriteShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_GlobalBindingsLayout2D.Get(),						// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),		// Unused (1)
-				Renderer::Instance->GetEmptyBindingsLayout(),		// Unused (2)
-				Renderer::Instance->GetDynamicBindingsLayout(),		// (3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 20,
-						.attributes = {
-							{ .byteOffset = 0,  .format = VertexFormat::FLOAT32x3 },
-							{ .byteOffset = 12, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = m_DepthOnlyRenderPass,
-		});
-
 		m_DepthOnlyMaterialHash = variant;
-		m_DepthOnlySpriteMaterialHash = m_DepthOnlyMaterialHash;
+		m_DepthOnlySpriteMaterialHash = variant;
 	}
 
 	void ForwardPlusSceneRenderer::GridFrustumsComputePassSetup()
