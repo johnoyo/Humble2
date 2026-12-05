@@ -60,6 +60,7 @@ namespace HBL2
 		SHADOW_MAPPING_PRE_PASS,
 		DEPTH_ONLY_PRE_PASS_MESH,
 		DEPTH_ONLY_PRE_PASS_SPRITE,
+		SKYBOX,
 	};
 
 	enum class HBL2_API BuiltInMaterial : uint16_t

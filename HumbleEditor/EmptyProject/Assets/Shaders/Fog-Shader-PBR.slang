@@ -1,5 +1,6 @@
 // Common definitions
 
+import common;
 import lighting_common;
 
 extern struct LightProvider : ILightProvider;
@@ -82,6 +83,7 @@ ConstantBuffer<Material> u_Material;
 [[vk::binding(5, 2)]]
 ConstantBuffer<Terrain> u_Terrain;
 
+[DynamicOffset]
 [[vk::binding(0, 3)]]
 ConstantBuffer<Object> u_Object;
 

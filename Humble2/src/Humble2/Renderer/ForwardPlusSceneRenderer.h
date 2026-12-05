@@ -158,9 +158,7 @@ namespace HBL2
 		// Skybox pass resources.
 		RefHandle<BindGroupLayout> m_SkyboxGlobalBindGroupLayout;
 		Handle<BindGroup> m_SkyboxGlobalBindGroup;
-		Handle<Shader> m_SkyboxShader;
 		RefHandle<BindGroupLayout> m_SkyboxBindGroupLayout;
-		ShaderDescriptor::RenderPipeline::PackedVariant m_SkyboxVariant{};
 		Handle<Buffer> m_CubeMeshBuffer;
 		Handle<Mesh> m_CubeMesh;
 

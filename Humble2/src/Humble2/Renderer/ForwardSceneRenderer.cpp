@@ -189,12 +189,6 @@ namespace HBL2
 		m_SkyboxBindGroupLayout.Release();
 		m_ResourceManager->DeleteBuffer(m_CubeMeshBuffer);
 		m_ResourceManager->DeleteMesh(m_CubeMesh);
-		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
-		// So we dont explicitly delete it here anymore, it happens automatically.
-		// But this is a special case, since the renderer creates the shader but the system deletes them through the
-		// skybox component. So because we have multiple renderers (one for scene view and one for game view),
-		// we create multiple skybox shaders but we delete only one of them, thats why we have to delete it explicitly.
-		m_ResourceManager->DeleteShader(m_SkyboxShader);
 
 		// Post process pass clean up.
 		m_ResourceManager->DeleteBuffer(m_PostProcessBuffer);
@@ -632,39 +626,6 @@ namespace HBL2
 			.buffers = {
 				{ .buffer = cameraBuffer },
 			}
-		});
-
-		// Create skybox shader.
-		const auto& skyboxShaderData = ShaderUtilities::Get().Compile("assets/shaders/skybox.slang", (ShaderReflectionData*)nullptr, false);
-
-		m_SkyboxVariant.blendEnabled = false;
-		m_SkyboxVariant.depthWrite = false;
-		m_SkyboxVariant.depthCompare = (packed_size)Compare::LESS_OR_EQUAL;
-		m_SkyboxVariant.cullMode = (packed_size)CullMode::FRONT;
-		m_SkyboxVariant.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
-
-		m_SkyboxShader = ResourceManager::Instance->CreateShader({
-			.debugName = "skybox-shader",
-			.VS { .code = skyboxShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS { .code = skyboxShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_SkyboxGlobalBindGroupLayout.Get(),			// Global bind group (0)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (1)
-				m_SkyboxBindGroupLayout.Get(),					// (2)
-				Renderer::Instance->GetEmptyBindingsLayout(),	// Unused (3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 12,
-						.attributes = {
-							{ .byteOffset = 0, .format = VertexFormat::FLOAT32x3 },
-						},
-					}
-				},
-				.variants = { m_SkyboxVariant },
-			},
-			.renderPass = m_GeometryRenderPass,
 		});
 
 		// Cube mesh
@@ -1561,10 +1522,25 @@ namespace HBL2
 					}
 
 					// NOTE (John): The scene renderer can be ran multiple times for the same scene,
-					// but this is ok since the SkyLight material will be created once thanks to the flag
+					// but this is ok since the SkyLight material and shader will be created once thanks to the flag
 					// guard, so the first one that gets executed will create it and the others will already have it.
 					if (skyLight.RecreateCubeMapMaterial)
 					{
+						// Get skybox shader.
+						Handle<Asset> skyboxShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::SKYBOX);
+						Handle<Shader> skyboxShader = AssetManager::Instance->GetAsset<Shader>(skyboxShaderAsset);
+
+						// NOTE (John): It must be kept in sync with skybox.slang.hblshader file,
+						// since the material is not a source asset but created at runtime,
+						// so it doesnt get the variant data from anywhere and they need to be provided manually.
+						// As the variant key in the metadata file use the variant.Key() value.
+						ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
+						variant.blendEnabled = false;
+						variant.depthWrite = false;
+						variant.depthCompare = (packed_size)Compare::LESS_OR_EQUAL;
+						variant.cullMode = (packed_size)CullMode::FRONT;
+						variant.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
+
 						auto skyboxBindGroup = m_ResourceManager->CreateBindGroup({
 							.debugName = "skybox-bind-group",
 							.layout = m_SkyboxBindGroupLayout.Get(),
@@ -1574,12 +1550,12 @@ namespace HBL2
 						// Create skybox material.
 						skyLight.CubeMapMaterial = ResourceManager::Instance->CreateMaterial({
 							.debugName = "skybox-material",
-							.shader = m_SkyboxShader,
+							.shaderAsset = skyboxShaderAsset,
 							.materialBindGroup = skyboxBindGroup,
 						});
 
 						Material* mat = ResourceManager::Instance->GetMaterial(skyLight.CubeMapMaterial);
-						mat->VariantHash = m_SkyboxVariant;
+						mat->VariantHash = variant;
 
 						skyLight.RecreateCubeMapMaterial = false;
 					}
@@ -1591,9 +1567,16 @@ namespace HBL2
 
 					Material* mat = ResourceManager::Instance->GetMaterial(skyLight.CubeMapMaterial);
 
+					Handle<Shader> shaderHandle = AssetManager::Instance->GetAsset<Shader>(mat->ShaderAsset.Get());
+
+					if (!shaderHandle.IsValid())
+					{
+						return;
+					}
+
 					skyboxDraws.Insert({
-						.Shader = m_SkyboxShader,
-						.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(m_SkyboxShader, mat->VariantHash),
+						.Shader = shaderHandle,
+						.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(shaderHandle, mat->VariantHash),
 						.VertexBuffer = m_CubeMeshBuffer,
 						.MaterialBindGroup = mat->MaterialBindGroup.Get(),
 						.VertexCount = 36,

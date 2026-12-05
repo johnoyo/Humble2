@@ -104,7 +104,7 @@ namespace HBL2
 
         for (const auto& descriptorSet : reflectionData.descriptorSets)
         {
-            if (descriptorSet.set != 2)
+            if (descriptorSet.set != 1)
             {
                 continue;
             }
@@ -248,7 +248,7 @@ namespace HBL2
         YAML::Node root = YAML::LoadFile(filePath.string() + ".hblshader");
 
         // Clear previous entries.
-        root["Shader"]["BindGroup"] = YAML::Node(YAML::NodeType::Sequence);
+        root["Shader"]["BindGroup"] = YAML::Node(YAML::NodeType::Map);
         YAML::Node bindGroup = root["Shader"]["BindGroup"];
 
         // Get reflection data.
@@ -268,14 +268,14 @@ namespace HBL2
             uint32_t bufferIndex = 0;
             uint32_t textureIndex = 0;
 
-            const std::vector<uint8_t>& uniformBufferBytes = desc.Buffers[bufferIndex++];
-
             for (const auto& b : descriptorSet.bindings)
             {
-                YAML::Node out;
-
                 if (b.type == ShaderResourceType::UniformBuffer || b.type == ShaderResourceType::UniformBufferDynamicOffset)
                 {
+                    const std::vector<uint8_t>& uniformBufferBytes = desc.Buffers[bufferIndex++];
+
+                    YAML::Node bufferNode = bindGroup[b.name.c_str()];
+
                     for (const auto& m : b.members)
                     {
                         const uint8_t* memberPtr = uniformBufferBytes.data() + m.offset;
@@ -288,48 +288,26 @@ namespace HBL2
                             {
                                 const uint32_t stride = m.typeInfo.arrayCount > 0 ? m.size / m.typeInfo.arrayCount : 0;
 
+                                YAML::Node memberNode = bufferNode[m.name.c_str()];
+
                                 for (uint32_t i = 0; i < m.typeInfo.arrayCount; ++i)
                                 {
                                     const float* f = reinterpret_cast<const float*>(memberPtr + i * stride);
 
-                                    if (m.typeInfo.cols == 1)
-                                    {
-                                        out[b.name.c_str()][m.name.c_str()].push_back(*f);
-                                    }
-                                    else if (m.typeInfo.cols == 2)
-                                    {
-                                        out[b.name.c_str()][m.name.c_str()].push_back(glm::vec2(f[0], f[1]));
-                                    }
-                                    else if (m.typeInfo.cols == 3)
-                                    {
-                                        out[b.name.c_str()][m.name.c_str()].push_back(glm::vec3(f[0], f[1], f[2]));
-                                    }
-                                    else if (m.typeInfo.cols == 4)
-                                    {
-                                        out[b.name.c_str()][m.name.c_str()].push_back(glm::vec4(f[0], f[1], f[2], f[3]));
-                                    }
+                                    if (m.typeInfo.cols == 1) memberNode.push_back(*f);
+                                    else if (m.typeInfo.cols == 2) memberNode.push_back(glm::vec2(f[0], f[1]));
+                                    else if (m.typeInfo.cols == 3) memberNode.push_back(glm::vec3(f[0], f[1], f[2]));
+                                    else if (m.typeInfo.cols == 4) memberNode.push_back(glm::vec4(f[0], f[1], f[2], f[3]));
                                 }
                             }
                             else
                             {
                                 const float* f = reinterpret_cast<const float*>(memberPtr);
 
-                                if (m.typeInfo.cols == 1)
-                                {
-                                    out[b.name.c_str()][m.name.c_str()] = *f;
-                                }
-                                else if (m.typeInfo.cols == 2)
-                                {
-                                    out[b.name.c_str()][m.name.c_str()] = glm::vec2(f[0], f[1]);
-                                }
-                                else if (m.typeInfo.cols == 3)
-                                {
-                                    out[b.name.c_str()][m.name.c_str()] = glm::vec3(f[0], f[1], f[2]);
-                                }
-                                else if (m.typeInfo.cols == 4)
-                                {
-                                    out[b.name.c_str()][m.name.c_str()] = glm::vec4(f[0], f[1], f[2], f[3]);
-                                }
+                                if (m.typeInfo.cols == 1) bufferNode[m.name.c_str()] = *f;
+                                else if (m.typeInfo.cols == 2) bufferNode[m.name.c_str()] = glm::vec2(f[0], f[1]);
+                                else if (m.typeInfo.cols == 3) bufferNode[m.name.c_str()] = glm::vec3(f[0], f[1], f[2]);
+                                else if (m.typeInfo.cols == 4) bufferNode[m.name.c_str()] = glm::vec4(f[0], f[1], f[2], f[3]);
                             }
                             break;
                         }
@@ -343,16 +321,13 @@ namespace HBL2
                     if (textureAssetHandle.IsValid())
                     {
                         Asset* asset = AssetManager::Instance->GetAssetMetadata(textureAssetHandle);
-                        out[b.name.c_str()] = asset->UUID;
+                        bindGroup[b.name.c_str()] = asset->UUID;
                     }
                     else
                     {
-                        out[b.name.c_str()] = (UUID)0;
+                        bindGroup[b.name.c_str()] = (UUID)0;
                     }
-
                 }
-
-                bindGroup.push_back(out);
             }
         }
 

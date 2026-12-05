@@ -447,28 +447,28 @@ namespace HBL2
 		switch (asset->Type)
 		{
 		case AssetType::Texture:
-			CreateTextureMetadata(asset);
+			CreateAssetMetadata(asset, "Texture", ".hbltexture");
 			break;
 		case AssetType::Shader:
-			CreateShaderMetadata(asset);
+			CreateAssetMetadata(asset, "Shader", ".hblshader");
 			break;
 		case AssetType::Material:
-			CreateMaterialMetadata(asset);
+			CreateAssetMetadata(asset, "Material", ".hblmat");
 			break;
 		case AssetType::Scene:
-			CreateSceneMetadata(asset);
+			CreateAssetMetadata(asset, "Scene", ".hblscene");
 			break;
 		case AssetType::Mesh:
-			CreateMeshMetadata(asset);
+			CreateAssetMetadata(asset, "Mesh", ".hblmesh");
 			break;
 		case AssetType::Script:
-			CreateScriptMetadata(asset);
+			CreateAssetMetadata(asset, "Script", ".hblscript");
 			break;
 		case AssetType::Sound:
-			CreateSoundMetadata(asset);
+			CreateAssetMetadata(asset, "Sound", ".hblsound");
 			break;
 		case AssetType::Prefab:
-			CreatePrefabMetadata(asset);
+			CreateAssetMetadata(asset, "Prefab", ".hblprefab");
 			break;
 		case AssetType::None:
 			HBL2_CORE_ERROR("Aborting asset creation, asset type is None.");
@@ -716,6 +716,20 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(prePassSpriteShaderAssetHandle, &ctx);
 
+		// Skybox shader.
+		auto skyboxShaderAssetHandle = CreateAsset({
+			.debugName = "skybox-shader-asset",
+			.filePath = "assets/shaders/skybox.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(skyboxShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::UNLIT);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(skyboxShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
@@ -724,6 +738,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(shadowPrePassShaderAssetHandle);
 		m_BuiltInAssets.push_back(prePassMeshShaderAssetHandle);
 		m_BuiltInAssets.push_back(prePassSpriteShaderAssetHandle);
+		m_BuiltInAssets.push_back(skyboxShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -733,6 +748,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::SHADOW_MAPPING_PRE_PASS] = shadowPrePassShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_MESH] = prePassMeshShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_SPRITE] = prePassSpriteShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::SKYBOX] = skyboxShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -941,18 +957,16 @@ namespace HBL2
 		m_BuiltInMeshAssets.clear();
 	}
 
-	/// Create methods
-
-	void EditorAssetManager::CreateTextureMetadata(Asset* asset)
+	void EditorAssetManager::CreateAssetMetadata(Asset* asset, const char* assetType, const char* extention)
 	{
 		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
 		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
 		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
-		const auto& metaFilePath = path.string() + ".hbltexture";
+		const auto& metaFilePath = path.string() + extention;
 
 		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
 		if (std::filesystem::exists(metaFilePath))
@@ -961,7 +975,7 @@ namespace HBL2
 
 			if (!stream.is_open())
 			{
-				HBL2_CORE_ERROR("Texture metadata file not found: {0}", metaFilePath);
+				HBL2_CORE_ERROR("{0} metadata file not found: {1}", assetType, metaFilePath);
 				return;
 			}
 
@@ -969,14 +983,14 @@ namespace HBL2
 			ss << stream.rdbuf();
 
 			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Texture"].IsDefined())
+			if (!data[assetType].IsDefined())
 			{
-				HBL2_CORE_ERROR("Texture not found: {0}", asset->DebugName);
+				HBL2_CORE_ERROR("{0} not found: {1}", assetType, asset->DebugName);
 				stream.close();
 				return;
 			}
 
-			auto textureProperties = data["Texture"];
+			auto textureProperties = data[assetType];
 			if (textureProperties)
 			{
 				asset->UUID = textureProperties["UUID"].as<UUID>();
@@ -999,442 +1013,7 @@ namespace HBL2
 			}
 			catch (std::exception& e)
 			{
-				HBL2_ERROR("Texture metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateShaderMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-        const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const auto& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblshader";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Shader metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Shader"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Shader not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto shaderProperties = data["Shader"];
-			if (shaderProperties)
-			{
-				asset->UUID = shaderProperties["UUID"].as<UUID>();
-
-				if (shaderProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = shaderProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Shader metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateMaterialMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-        const auto& workingDirectory = Project::GetProjectDirectory().parent_path();
-		const auto& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblmat";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Material metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Material"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Material not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto materialProperties = data["Material"];
-			if (materialProperties)
-			{
-				asset->UUID = materialProperties["UUID"].as<UUID>();
-
-				if (materialProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = materialProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateMeshMetadata(Asset* asset)
-	{
-		const auto& assetFilePath = HBL2::Project::GetAssetFileSystemPath(asset->FilePath);
-        const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const auto& path = std::filesystem::exists(assetFilePath) ? assetFilePath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblmesh";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Mesh metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Mesh"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Mesh not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto meshProperties = data["Mesh"];
-			if (meshProperties)
-			{
-				asset->UUID = meshProperties["UUID"].as<UUID>();
-
-				if (meshProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = meshProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Mesh metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateSceneMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblscene";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Scene metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Scene"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Scene not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto sceneProperties = data["Scene"];
-			if (sceneProperties)
-			{
-				asset->UUID = sceneProperties["UUID"].as<UUID>();
-
-				if (sceneProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = sceneProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Scene metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateScriptMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblscript";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Script metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Script"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Script not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto scriptProperties = data["Script"];
-			if (scriptProperties)
-			{
-				asset->UUID = scriptProperties["UUID"].as<UUID>();
-
-				if (scriptProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = scriptProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Script metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreateSoundMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblsound";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Sound metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Sound"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Sound not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto soundProperties = data["Sound"];
-			if (soundProperties)
-			{
-				asset->UUID = soundProperties["UUID"].as<UUID>();
-
-				if (soundProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = soundProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Sound metadata directory creation failed: {0}", e.what());
-			}
-		}
-
-		// If the metadata file does not exist, generate new UUID and assign it to the asset.
-		asset->UUID = Random::UInt64();
-	}
-
-	void EditorAssetManager::CreatePrefabMetadata(Asset* asset)
-	{
-		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
-		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const std::filesystem::path& path = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
-
-		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
-
-		const auto& metaFilePath = path.string() + ".hblprefab";
-
-		// Check if the metadata exists, if it does retrieve the UUID and assign it to the asset.
-		if (std::filesystem::exists(metaFilePath))
-		{
-			std::ifstream stream(metaFilePath);
-
-			if (!stream.is_open())
-			{
-				HBL2_CORE_ERROR("Prefab metadata file not found: {0}", metaFilePath);
-				return;
-			}
-
-			std::stringstream ss;
-			ss << stream.rdbuf();
-
-			YAML::Node data = YAML::Load(ss.str());
-			if (!data["Prefab"].IsDefined())
-			{
-				HBL2_CORE_ERROR("Prefab not found: {0}", asset->DebugName);
-				stream.close();
-				return;
-			}
-
-			auto prefabProperties = data["Prefab"];
-			if (prefabProperties)
-			{
-				asset->UUID = prefabProperties["UUID"].as<UUID>();
-
-				if (prefabProperties["Pinned"].IsDefined())
-				{
-					asset->Pinned = prefabProperties["Pinned"].as<bool>();
-				}
-			}
-
-			return;
-		}
-
-		// Ensure parent path exists.
-		if (!std::filesystem::exists(path.parent_path()))
-		{
-			try
-			{
-				std::filesystem::create_directories(path.parent_path());
-			}
-			catch (std::exception& e)
-			{
-				HBL2_ERROR("Prefab metadata directory creation failed: {0}", e.what());
+				HBL2_ERROR("{0} metadata directory creation failed: {1}", assetType, e.what());
 			}
 		}
 
@@ -1656,10 +1235,10 @@ namespace HBL2
 			.VS { .code = compilationData.vertexShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[0].name.c_str() },
 			.FS { .code = compilationData.fragmentShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[1].name.c_str() },
 			.bindGroups {
-				outReflectionData.GetBindGroupLayout(0),		// Global bind group			(0)
-				outReflectionData.GetBindGroupLayout(1),		// Global user bind group		(1)
-				outReflectionData.GetBindGroupLayout(2),		// Material / user bind group	(2)
-				Renderer::Instance->GetDynamicBindingsLayout(),	// Draw bind group				(3)
+				outReflectionData.GetBindGroupLayout(0),	// Global bind group			(0)
+				outReflectionData.GetBindGroupLayout(1),	// Global user bind group		(1)
+				outReflectionData.GetBindGroupLayout(2),	// Material / user bind group	(2)
+				outReflectionData.GetBindGroupLayout(3),	// Draw bind group				(3)
 			},
 			.renderPipeline {
 				.vertexBufferBindings = outReflectionData.vertexBufferBindings,

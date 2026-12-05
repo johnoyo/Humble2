@@ -175,14 +175,7 @@ namespace HBL2
 		void RegisterBuiltInMeshAssets();
 		void UnregisterBuiltInMeshAssets();
 
-		void CreateTextureMetadata(Asset* asset);
-		void CreateShaderMetadata(Asset* asset);
-		void CreateMaterialMetadata(Asset* asset);
-		void CreateMeshMetadata(Asset* asset);
-		void CreateSceneMetadata(Asset* asset);
-		void CreateScriptMetadata(Asset* asset);
-		void CreateSoundMetadata(Asset* asset);
-		void CreatePrefabMetadata(Asset* asset);
+		void CreateAssetMetadata(Asset* asset, const char* assetType, const char* extention);
 
 		Handle<Texture> ImportTexture(Asset* asset);
 		Handle<Shader> ImportShader(Asset* asset);
