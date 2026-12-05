@@ -159,7 +159,7 @@ namespace HBL2
 		ShaderStage VS;
 		ShaderStage FS;
 		ShaderStage CS;
-		std::initializer_list<Handle<BindGroupLayout>> bindGroups;
+		Span<const Handle<BindGroupLayout>> bindGroups;
 		struct RenderPipeline
 		{
 			struct VertexBufferBinding

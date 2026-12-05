@@ -149,7 +149,6 @@ namespace HBL2
 
 		// Skybox pass clean up.
 		m_EquirectToSkyboxBindGroupLayout.Release();
-		m_ResourceManager->DeleteShader(m_EquirectToSkyboxShader);
 		m_ResourceManager->DeleteBindGroup(m_ComputeBindGroup);
 
 		m_Context->Filter<Component::SkyLight>()
@@ -321,18 +320,9 @@ namespace HBL2
 			},
 		});
 
-		m_EquirectToSkyboxShader = ResourceManager::Instance->CreateShader({
-			.debugName = "compute-shader",
-			.type = ShaderKind::COMPUTE,
-			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
-			.bindGroups {
-				m_EquirectToSkyboxBindGroupLayout.Get(),	// (0)
-			},
-			.renderPipeline {
-				.variants = { m_ComputeVariant },
-			},
-			.threadsPerThreadGroup = { 16, 16, 1 },
-		});
+		// Get equirectangular to skybox compute shader.
+		Handle<Asset> equirectangularToSkyboxShaderAssetHandle = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX);
+		m_EquirectToSkyboxShader = AssetManager::Instance->GetAsset<Shader>(equirectangularToSkyboxShaderAssetHandle);
 
 		m_Context->Filter<Component::SkyLight>()
 			.ForEach([&](Component::SkyLight& skyLight)

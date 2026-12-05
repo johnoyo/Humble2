@@ -730,6 +730,20 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(skyboxShaderAssetHandle, &ctx);
 
+		// Equirectangular to skybox compute shader.
+		auto equirectangularToSkyboxShaderAssetHandle = CreateAsset({
+			.debugName = "skybox-shader-asset",
+			.filePath = "assets/shaders/equirectangular-to-skybox.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(equirectangularToSkyboxShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::COMPUTE);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(equirectangularToSkyboxShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
@@ -739,6 +753,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(prePassMeshShaderAssetHandle);
 		m_BuiltInAssets.push_back(prePassSpriteShaderAssetHandle);
 		m_BuiltInAssets.push_back(skyboxShaderAssetHandle);
+		m_BuiltInAssets.push_back(equirectangularToSkyboxShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -749,6 +764,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_MESH] = prePassMeshShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_SPRITE] = prePassSpriteShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::SKYBOX] = skyboxShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX] = equirectangularToSkyboxShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -1213,41 +1229,75 @@ namespace HBL2
 
 		stream.close();
 
-		Handle<RenderPass> shaderRenderPass;
+		Handle<Shader> shader;
 
-		switch (type)
+		if (type != ShaderType::COMPUTE)
 		{
-		case ShaderType::LIT:
-		case ShaderType::UNLIT:
-			shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
-			break;
-		case ShaderType::DEPTH_ONLY:
-			shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();
-			break;
-		default:
-			HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, has an unsupported type and can not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
-			return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader::INVALID]);
-		}
+			Handle<RenderPass> shaderRenderPass;
 
-		// Create resource.
-		auto shader = ResourceManager::Instance->CreateShader({
-			.debugName = strdup(std::format("{}-shader", shaderName).c_str()),
-			.VS { .code = compilationData.vertexShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[0].name.c_str() },
-			.FS { .code = compilationData.fragmentShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[1].name.c_str() },
-			.bindGroups {
-				outReflectionData.GetBindGroupLayout(0),	// Global bind group			(0)
-				outReflectionData.GetBindGroupLayout(1),	// Global user bind group		(1)
-				outReflectionData.GetBindGroupLayout(2),	// Material / user bind group	(2)
-				outReflectionData.GetBindGroupLayout(3),	// Draw bind group				(3)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = outReflectionData.vertexBufferBindings,
-				.variants = { shaderVariants.data(), shaderVariants.size() },
-                .specializationConstantsPerVariant = outReflectionData.GetSpecializationConstantsPerVariant({ shaderVariants.data(), shaderVariants.size() }),
-			},
-			.renderPass = shaderRenderPass,
-			.shaderBindGroup = shaderBindGroup,
-		});
+			switch (type)
+			{
+			case ShaderType::LIT:
+			case ShaderType::UNLIT:
+			case ShaderType::FULLSCREEN:
+				shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
+				break;
+			case ShaderType::DEPTH_ONLY:
+				shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();
+				break;
+			default:
+				HBL2_CORE_ERROR("Shader asset: {0}, at path: {1}, has an unsupported type and can not be compiled. Returning invalid shader.", asset->DebugName, shaderPath.string());
+				return GetAsset<Shader>(m_BuiltInShaderAssets[BuiltInShader::INVALID]);
+			}
+
+			Span<const Handle<BindGroupLayout>> shaderBindGroups;
+
+			if (type != ShaderType::FULLSCREEN)
+			{
+				shaderBindGroups = {
+					outReflectionData.GetBindGroupLayout(0),	// Global bind group			(0)
+					outReflectionData.GetBindGroupLayout(1),	// Global user bind group		(1)
+					outReflectionData.GetBindGroupLayout(2),	// Material / user bind group	(2)
+					outReflectionData.GetBindGroupLayout(3),	// Draw bind group				(3)
+				};
+			}
+			else
+			{
+				shaderBindGroups = {
+					outReflectionData.GetBindGroupLayout(0),
+				};
+			}
+
+			// Create shader resource.
+			shader = ResourceManager::Instance->CreateShader({
+				.debugName = strdup(std::format("{}-shader", shaderName).c_str()),
+				.VS { .code = compilationData.vertexShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[0].name.c_str() },
+				.FS { .code = compilationData.fragmentShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[1].name.c_str() },
+				.bindGroups = shaderBindGroups,
+				.renderPipeline {
+					.vertexBufferBindings = outReflectionData.vertexBufferBindings,
+					.variants = { shaderVariants.data(), shaderVariants.size() },
+					.specializationConstantsPerVariant = outReflectionData.GetSpecializationConstantsPerVariant({ shaderVariants.data(), shaderVariants.size() }),
+				},
+				.renderPass = shaderRenderPass,
+				.shaderBindGroup = shaderBindGroup,
+			});
+		}
+		else
+		{
+			shader = ResourceManager::Instance->CreateShader({
+				.debugName = strdup(std::format("{}-compute-shader", shaderName).c_str()),
+				.type = ShaderKind::COMPUTE,
+				.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = outReflectionData.entryPoints[0].name.c_str() },
+				.bindGroups {
+					outReflectionData.GetBindGroupLayout(0),
+				},
+				.renderPipeline {
+					.variants = { shaderVariants.data(), shaderVariants.size() },
+				},
+				.threadsPerThreadGroup = { 16, 16, 1 },
+			});
+		}
 
 		return shader;
 	}

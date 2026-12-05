@@ -61,6 +61,7 @@ namespace HBL2
 		DEPTH_ONLY_PRE_PASS_MESH,
 		DEPTH_ONLY_PRE_PASS_SPRITE,
 		SKYBOX,
+		EQUIRECTANGULAR_TO_SKYBOX,
 	};
 
 	enum class HBL2_API BuiltInMaterial : uint16_t
