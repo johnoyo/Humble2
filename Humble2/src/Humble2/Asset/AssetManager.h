@@ -63,6 +63,7 @@ namespace HBL2
 		SKYBOX,
 		TONE_MAPPING,
 		EQUIRECTANGULAR_TO_SKYBOX,
+		SKINNING,
 	};
 
 	enum class HBL2_API BuiltInMaterial : uint16_t

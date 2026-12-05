@@ -144,7 +144,6 @@ namespace HBL2
 		m_ResourceManager->DeleteMaterial(m_QuadMaterial);
 
 		// Skinning compute pass clean up.
-		m_ResourceManager->DeleteShader(m_SkinningComputeShader);
 		m_SkinningBindGroupLayout.Release();
 
 		// Skybox pass clean up.
@@ -214,21 +213,9 @@ namespace HBL2
 			}
 		});
 
-		// Compile compute shader.
-		const auto& compilationData = ShaderUtilities::Get().Compile("assets/shaders/skinning.slang", nullptr, false);
-
-		m_SkinningComputeShader = ResourceManager::Instance->CreateShader({
-			.debugName = "skinning-compute-shader",
-			.type = ShaderKind::COMPUTE,
-			.CS { .code = compilationData.computeShaderCode.AsSpan(), .entryPoint = "mainCS" },
-			.bindGroups {
-				m_SkinningBindGroupLayout.Get(),	// (0)
-			},
-			.renderPipeline {
-				.variants = { m_SkinningComputeVariant },
-			},
-			.threadsPerThreadGroup = { 64, 1, 1 },
-		});
+		// Get skinning compute shader (.threadsPerThreadGroup = { 64, 1, 1 }).
+		Handle<Asset> skinningShaderAssetHandle = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::SKINNING);
+		m_SkinningComputeShader = AssetManager::Instance->GetAsset<Shader>(skinningShaderAssetHandle);
 
 		m_Context->Filter<Component::SkinnedMesh>()
 			.ForEach([this](Entity entity, Component::SkinnedMesh& skinnedMesh)

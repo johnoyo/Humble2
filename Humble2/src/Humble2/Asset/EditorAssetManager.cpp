@@ -758,6 +758,20 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(equirectangularToSkyboxShaderAssetHandle, &ctx);
 
+		// Skinning compute shader.
+		auto skinningShaderAssetHandle = CreateAsset({
+			.debugName = "skinning-compute-shader-asset",
+			.filePath = "assets/shaders/skinning.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(skinningShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::COMPUTE);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(skinningShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
@@ -769,6 +783,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(skyboxShaderAssetHandle);
 		m_BuiltInAssets.push_back(toneMappingShaderAssetHandle);
 		m_BuiltInAssets.push_back(equirectangularToSkyboxShaderAssetHandle);
+		m_BuiltInAssets.push_back(skinningShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -781,6 +796,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::SKYBOX] = skyboxShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::TONE_MAPPING] = toneMappingShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX] = equirectangularToSkyboxShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::SKINNING] = skinningShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -1313,7 +1329,7 @@ namespace HBL2
 				.renderPipeline {
 					.variants = { shaderVariants.data(), shaderVariants.size() },
 				},
-				.threadsPerThreadGroup = { 16, 16, 1 },
+				.threadsPerThreadGroup = { 16, 16, 1 }, // TODO! Fill this from reflection info.
 			});
 		}
 
