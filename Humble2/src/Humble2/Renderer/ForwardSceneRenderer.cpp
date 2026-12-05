@@ -192,7 +192,6 @@ namespace HBL2
 
 		// Post process pass clean up.
 		m_ResourceManager->DeleteBuffer(m_PostProcessBuffer);
-		m_ResourceManager->DeleteShader(m_PostProcessShader);
 		m_PostProcessBindGroupLayout.Release();
 		m_ResourceManager->DeleteBindGroup(m_PostProcessBindGroup);
 		m_ResourceManager->DeleteRenderPass(m_PostProcessRenderPass);
@@ -788,38 +787,22 @@ namespace HBL2
 			});
 		});
 
-		// Create pre-pass shaders.
-		const auto& postProcessShaderData = ShaderUtilities::Get().Compile("assets/shaders/post-process-tone-mapping.slang", (ShaderReflectionData*)nullptr, false);
+		// Get tone mapping shader.
+		Handle<Asset> toneMappingShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::TONE_MAPPING);
+		m_PostProcessShader = AssetManager::Instance->GetAsset<Shader>(toneMappingShaderAsset);
 
-		ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
-		variant.blendEnabled = false;
-		variant.depthWrite = false;
-		variant.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
+		// NOTE (John): It must be kept in sync with post-process-tone-mapping.slang.hblshader file,
+		// since the material is not a source asset but created at runtime,
+		// so it doesnt get the variant data from anywhere and they need to be provided manually.
+		// As the variant key in the metadata file use the m_PostProcessShaderVariantHash.Key() value.
+		m_PostProcessShaderVariantHash = {};
+		m_PostProcessShaderVariantHash.blendEnabled = false;
+		m_PostProcessShaderVariantHash.depthWrite = false;
+		m_PostProcessShaderVariantHash.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
 
-		m_PostProcessShader = ResourceManager::Instance->CreateShader({
-			.debugName = "post-process-shader",
-			.VS { .code = postProcessShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS { .code = postProcessShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_PostProcessBindGroupLayout.Get(),	// Global bind group (0)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 16,
-						.attributes = {
-							{ .byteOffset = 0, .format = VertexFormat::FLOAT32x2 },
-							{ .byteOffset = 8, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = m_PostProcessRenderPass,
-		});
-
-		// Cache post-process variant hash.
-		m_PostProcessShaderVariantHash = variant;
+		// Serialize variant to disk.
+		ShaderSerializer serializer(toneMappingShaderAsset);
+		serializer.SerializeNewVariant(m_PostProcessShaderVariantHash);
 	}
 
 	// Gathering.

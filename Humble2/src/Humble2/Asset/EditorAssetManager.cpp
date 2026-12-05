@@ -730,9 +730,23 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(skyboxShaderAssetHandle, &ctx);
 
+		// Tone mapping shader.
+		auto toneMappingShaderAssetHandle = CreateAsset({
+			.debugName = "tone-mapping-shader-asset",
+			.filePath = "assets/shaders/post-process-tone-mapping.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(toneMappingShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::FULLSCREEN);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(toneMappingShaderAssetHandle, &ctx);
+
 		// Equirectangular to skybox compute shader.
 		auto equirectangularToSkyboxShaderAssetHandle = CreateAsset({
-			.debugName = "skybox-shader-asset",
+			.debugName = "skybox-compute-shader-asset",
 			.filePath = "assets/shaders/equirectangular-to-skybox.slang",
 			.type = AssetType::Shader,
 		});
@@ -753,6 +767,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(prePassMeshShaderAssetHandle);
 		m_BuiltInAssets.push_back(prePassSpriteShaderAssetHandle);
 		m_BuiltInAssets.push_back(skyboxShaderAssetHandle);
+		m_BuiltInAssets.push_back(toneMappingShaderAssetHandle);
 		m_BuiltInAssets.push_back(equirectangularToSkyboxShaderAssetHandle);
 
 		// Cache shader resource handles.
@@ -764,6 +779,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_MESH] = prePassMeshShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::DEPTH_ONLY_PRE_PASS_SPRITE] = prePassSpriteShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::SKYBOX] = skyboxShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::TONE_MAPPING] = toneMappingShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX] = equirectangularToSkyboxShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
@@ -1239,8 +1255,10 @@ namespace HBL2
 			{
 			case ShaderType::LIT:
 			case ShaderType::UNLIT:
-			case ShaderType::FULLSCREEN:
 				shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
+				break;
+			case ShaderType::FULLSCREEN:
+				shaderRenderPass = Renderer::Instance->GetPostProcessRenderPass();
 				break;
 			case ShaderType::DEPTH_ONLY:
 				shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();

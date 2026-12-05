@@ -173,6 +173,7 @@ namespace HBL2
         virtual Handle<RenderPass> GetImGuiRenderPass() = 0;
         virtual Handle<RenderPass> GetRenderingRenderPass() = 0;
         virtual Handle<RenderPass> GetDepthOnlyRenderPass() = 0;
+        virtual Handle<RenderPass> GetPostProcessRenderPass() = 0;
         
 		const Handle<BindGroup> GetEmptyBindings() const { return m_EmptyBindings; }
 		const Handle<BindGroupLayout> GetDynamicBindingsLayout() const { return m_DynamicBindingsLayout; }
