@@ -772,6 +772,20 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(skinningShaderAssetHandle, &ctx);
 
+		// Present shader.
+		auto presentShaderAssetHandle = CreateAsset({
+			.debugName = "present-shader-asset",
+			.filePath = "assets/shaders/present.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(presentShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::FULLSCREEN);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(presentShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
@@ -784,6 +798,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(toneMappingShaderAssetHandle);
 		m_BuiltInAssets.push_back(equirectangularToSkyboxShaderAssetHandle);
 		m_BuiltInAssets.push_back(skinningShaderAssetHandle);
+		m_BuiltInAssets.push_back(presentShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -797,6 +812,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::TONE_MAPPING] = toneMappingShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX] = equirectangularToSkyboxShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::SKINNING] = skinningShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::PRESENT] = presentShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -1274,7 +1290,7 @@ namespace HBL2
 				shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
 				break;
 			case ShaderType::FULLSCREEN:
-				shaderRenderPass = Renderer::Instance->GetPostProcessRenderPass();
+				shaderRenderPass = Renderer::Instance->GetFullscreenRenderPass();
 				break;
 			case ShaderType::DEPTH_ONLY:
 				shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();

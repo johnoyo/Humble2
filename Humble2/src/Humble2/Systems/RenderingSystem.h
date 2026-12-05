@@ -54,7 +54,7 @@ namespace HBL2
 		UUID m_RendererResizeEventHandle = 0;
 
 		Handle<Buffer> m_QuadVertexBuffer;
-		Handle<Material> m_QuadMaterial;
 		Handle<Shader> m_PresentShader;
+		ShaderDescriptor::RenderPipeline::PackedVariant m_PresentVariantHash{};
 	};
 }

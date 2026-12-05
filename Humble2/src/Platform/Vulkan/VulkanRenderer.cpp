@@ -155,7 +155,7 @@ namespace HBL2
 		vkDepthOnlyRenderPass->Destroy();
         m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
 
-		VulkanRenderPass* vkPostProcessRenderPass = m_ResourceManager->GetRenderPass(m_PostProcessRenderPass);
+		VulkanRenderPass* vkPostProcessRenderPass = m_ResourceManager->GetRenderPass(m_FullscreenRenderPass);
 		vkPostProcessRenderPass->Destroy();
 
 		for (int i = 0; i < m_SwapChainColorTextures.size(); i++)
@@ -798,10 +798,10 @@ namespace HBL2
 			}
 		});
 
-		// Render passes for post processing pass rendering.
+		// Render passes for fullscreen pass rendering.
 		// We only need that to pass the VkRenderPass to the shader creation in the EditorAssetManager flow.
 		// So no need to create a FrameBuffer here at all or have it per frame in flight.
-		m_PostProcessRenderPass = m_ResourceManager->CreateRenderPass({
+		m_FullscreenRenderPass = m_ResourceManager->CreateRenderPass({
 			.debugName = "post-process-renderpass",
 			.layout = m_RenderPassLayout,
 			.depthTarget = {

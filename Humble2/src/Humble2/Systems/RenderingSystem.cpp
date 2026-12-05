@@ -9,6 +9,7 @@
 #include "Script/BuildEngine.h"
 
 #include "Utilities/ShaderUtilities.h"
+#include "Serialization/ShaderSerializer.h"
 
 namespace HBL2
 {
@@ -134,14 +135,10 @@ namespace HBL2
 			m_PresentBindGroups[i].Release();
 		}
 
-		EventDispatcher::Get().Deregister<RendererResizedEvent>(m_RendererResizeEventHandle);
-		EventDispatcher::Get().Deregister<SceneChangeEvent>(m_SceneChangeEventHandle);
-
 		m_ResourceManager->DeleteBuffer(m_QuadVertexBuffer);
 
-		// NOTE (John): Reminder that the shader gets deleted when all the refs from the materials are deleted.
-		// So we dont explicitly delete it here anymore, it happens automatically.
-		m_ResourceManager->DeleteMaterial(m_QuadMaterial);
+		EventDispatcher::Get().Deregister<RendererResizedEvent>(m_RendererResizeEventHandle);
+		EventDispatcher::Get().Deregister<SceneChangeEvent>(m_SceneChangeEventHandle);
 
 		// Skinning compute pass clean up.
 		m_SkinningBindGroupLayout.Release();
@@ -377,45 +374,23 @@ namespace HBL2
 			.initialData = vertexBuffer,
 		});
 
-		ShaderDescriptor::RenderPipeline::PackedVariant variant = {};
-		variant.blendEnabled = false;
-		variant.depthEnabled = false;
-		variant.depthWrite = true;
-		variant.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
+		// Get present shader.
+		Handle<Asset> presentShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::PRESENT);
+		m_PresentShader = AssetManager::Instance->GetAsset<Shader>(presentShaderAsset);
 
-		// Compile present shaders.
-		const auto& presentShaderData = ShaderUtilities::Get().Compile("assets/shaders/present.slang", (ShaderReflectionData*)nullptr, false);
+		// NOTE (John): It must be kept in sync with present.slang.hblshader file,
+		// since the material is not a source asset but created at runtime,
+		// so it doesnt get the variant data from anywhere and they need to be provided manually.
+		// As the variant key in the metadata file use the m_PresentVariantHash.Key() value.
+		m_PresentVariantHash = {};
+		m_PresentVariantHash.blendEnabled = false;
+		m_PresentVariantHash.depthEnabled = false;
+		m_PresentVariantHash.depthWrite = true;
+		m_PresentVariantHash.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
 
-		// Create present bind group layout.
-		m_PresentShader = ResourceManager::Instance->CreateShader({
-			.debugName = "present-shader",
-			.VS {.code = presentShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-			.FS {.code = presentShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-			.bindGroups {
-				m_PresentBindGroupLayout.Get(),	// Global bind group (0)
-			},
-			.renderPipeline {
-				.vertexBufferBindings = {
-					{
-						.byteStride = 16,
-						.attributes = {
-							{ .byteOffset = 0, .format = VertexFormat::FLOAT32x2 },
-							{ .byteOffset = 8, .format = VertexFormat::FLOAT32x2 },
-						},
-					}
-				},
-				.variants = { variant },
-			},
-			.renderPass = Renderer::Instance->GetMainRenderPass(),
-		});
-
-		m_QuadMaterial = m_ResourceManager->CreateMaterial({
-			.debugName = "fullscreen-quad-material",
-			.shader = m_PresentShader,
-		});
-
-		Material* mat = ResourceManager::Instance->GetMaterial(m_QuadMaterial);
-		mat->VariantHash = variant;
+		// Serialize variant to disk.
+		ShaderSerializer serializer(presentShaderAsset);
+		serializer.SerializeNewVariant(m_PresentVariantHash);
 	}
 
 	Handle<BindGroup> RenderingSystem::GetPresentBindings() const
@@ -663,8 +638,6 @@ namespace HBL2
 			TextureLayout::SHADER_READ_ONLY
 		);
 
-		Material* mat = ResourceManager::Instance->GetMaterial(m_QuadMaterial);
-
 		RenderPassRenderer* passRenderer = commandBuffer->BeginRenderPass(Renderer::Instance->GetMainRenderPass());
 
 		ScratchArena scratch(Allocator::FrameArenaRT);
@@ -672,7 +645,7 @@ namespace HBL2
 
 		draws.Insert({
 			.Shader = m_PresentShader,
-			.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(m_PresentShader, mat->VariantHash),
+			.VariantHandle = ResourceManager::Instance->GetOrAddShaderVariant(m_PresentShader, m_PresentVariantHash),
 			.VertexBuffer = m_QuadVertexBuffer,
 			.VertexCount = 6,
 		});
