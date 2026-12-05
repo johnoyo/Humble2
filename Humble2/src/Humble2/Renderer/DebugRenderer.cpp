@@ -7,8 +7,6 @@
 #include "Physics/PhysicsEngine2D.h"
 #include "Physics/PhysicsEngine3D.h"
 
-#include "Utilities/ShaderUtilities.h"
-
 namespace HBL2
 {
 	static std::vector<glm::vec3> s_SphereVerts;
@@ -453,36 +451,14 @@ namespace HBL2
 			wireTriVariant.stencilEnabled = false;
 			wireTriVariant.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
 
-			// Compile debug shader.
-			const auto& debugShaderData = ShaderUtilities::Get().Compile("assets/shaders/debug-draw.slang", (ShaderReflectionData*)nullptr, false);
-
-			// Create debug shader handle.
-			m_DebugShader = m_ResourceManager->CreateShader({
-				.debugName = "debug-draw-shader",
-				.VS { .code = debugShaderData.vertexShaderCode.AsSpan(), .entryPoint = "mainVS" },
-				.FS { .code = debugShaderData.fragmentShaderCode.AsSpan(), .entryPoint = "mainPS" },
-				.bindGroups {
-					m_DebugBindingsLayout.Get(),	// Global bind group (0)
-				},
-				.renderPipeline {
-					.vertexBufferBindings = {
-						{
-							.byteStride = 16,
-							.attributes = {
-								{ .byteOffset = 0, .format = VertexFormat::FLOAT32x3 },
-								{ .byteOffset = 12, .format = VertexFormat::UINT32 },
-							},
-						}
-					},
-					.variants = { lineVariant, fillTriVariant, wireTriVariant },
-				},
-				.renderPass = m_DebugRenderPass,
-			});
+			// Get debug shader.
+			Handle<Asset> debugShaderAsset = AssetManager::Instance->GetBuiltInShaderAsset(BuiltInShader::DEBUG_DRAW);
+			m_DebugShader = AssetManager::Instance->GetAsset<Shader>(debugShaderAsset);
 
 			// Debug line material.
 			m_DebugLineMaterial = m_ResourceManager->CreateMaterial({
 				.debugName = "debug-line-material",
-				.shader = m_DebugShader,
+				.shaderAsset = debugShaderAsset,
 				// No per line(draw) bindgroup, since we only use a global one.
 			});
 

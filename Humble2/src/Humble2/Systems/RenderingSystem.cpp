@@ -8,9 +8,6 @@
 #include "Renderer/ForwardPlusSceneRenderer.h"
 #include "Script/BuildEngine.h"
 
-#include "Utilities/ShaderUtilities.h"
-#include "Serialization/ShaderSerializer.h"
-
 namespace HBL2
 {
 	struct SkinningPushData
@@ -277,9 +274,6 @@ namespace HBL2
 
 	void RenderingSystem::SkyboxComputePassSetup()
 	{
-		// Compile compute shader.
-		const auto& compilationData = ShaderUtilities::Get().Compile("assets/shaders/equirectangular-to-skybox.slang", nullptr, false);
-
 		// Create compute bind group layout.
 		m_EquirectToSkyboxBindGroupLayout = m_ResourceManager->CreateBindGroupLayout({
 			.debugName = "compute-bind-group-layout",
@@ -387,10 +381,6 @@ namespace HBL2
 		m_PresentVariantHash.depthEnabled = false;
 		m_PresentVariantHash.depthWrite = true;
 		m_PresentVariantHash.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
-
-		// Serialize variant to disk.
-		ShaderSerializer serializer(presentShaderAsset);
-		serializer.SerializeNewVariant(m_PresentVariantHash);
 	}
 
 	Handle<BindGroup> RenderingSystem::GetPresentBindings() const

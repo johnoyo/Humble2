@@ -54,7 +54,7 @@ public:
 						m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
 						auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-						staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::CUBE);
+						staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::CUBE);
 						staticMesh.Material = benchmark.PhysicsCubeMaterial;
 
 						if (benchmark.EnablePhysics)
@@ -89,7 +89,7 @@ public:
                         m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
                         auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-                        staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::CUBE);
+                        staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::CUBE);
                         staticMesh.Material = benchmark.CubeMaterial;
                     }
                 }
@@ -116,7 +116,7 @@ public:
 						m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
 						auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-						staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::SPHERE);
+						staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::SPHERE);
 						staticMesh.Material = benchmark.SphereMaterial;
 					}
 				}
@@ -143,7 +143,7 @@ public:
 						m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
 						auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-						staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::CYLINDER);
+						staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::CYLINDER);
 						staticMesh.Material = benchmark.CylinderMaterial;
 					}
 				}
@@ -170,7 +170,7 @@ public:
 						m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
 						auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-						staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::TORUS);
+						staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::TORUS);
 						staticMesh.Material = benchmark.TorusMaterial;
 					}
 				}
@@ -197,7 +197,7 @@ public:
 						m_Context->AddComponent<HBL2::Component::EditorVisible>(entity);
 
 						auto& staticMesh = m_Context->AddComponent<HBL2::Component::StaticMesh>(entity);
-						staticMesh.Mesh = HBL2::MeshUtilities::Get().GetBuiltInLoadedMeshAssetHandle(HBL2::BuiltInMesh::CAPSULE);
+						staticMesh.Mesh = HBL2::AssetManager::Instance->GetBuiltInMeshAsset(HBL2::BuiltInMesh::CAPSULE);
 						staticMesh.Material = benchmark.CapsuleMaterial;
 					}
 				}

@@ -5,8 +5,6 @@
 #include "Core/EventDispatcher.h"
 #include "Renderer/DebugRenderer.h"
 #include "Renderer/Device.h"
-#include "Utilities/ShaderUtilities.h"
-#include "Serialization/ShaderSerializer.h"
 
 #include <glm/gtx/euler_angles.hpp>
 
@@ -799,10 +797,6 @@ namespace HBL2
 		m_PostProcessShaderVariantHash.blendEnabled = false;
 		m_PostProcessShaderVariantHash.depthWrite = false;
 		m_PostProcessShaderVariantHash.frontFace = (packed_size)FrontFace::COUNTER_CLOCKWISE;
-
-		// Serialize variant to disk.
-		ShaderSerializer serializer(toneMappingShaderAsset);
-		serializer.SerializeNewVariant(m_PostProcessShaderVariantHash);
 	}
 
 	// Gathering.

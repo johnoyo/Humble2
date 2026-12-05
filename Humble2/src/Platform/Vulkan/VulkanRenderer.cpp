@@ -155,8 +155,8 @@ namespace HBL2
 		vkDepthOnlyRenderPass->Destroy();
         m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
 
-		VulkanRenderPass* vkPostProcessRenderPass = m_ResourceManager->GetRenderPass(m_FullscreenRenderPass);
-		vkPostProcessRenderPass->Destroy();
+		VulkanRenderPass* vkFullscreenRenderPass = m_ResourceManager->GetRenderPass(m_FullscreenRenderPass);
+		vkFullscreenRenderPass->Destroy();
 
 		for (int i = 0; i < m_SwapChainColorTextures.size(); i++)
 		{

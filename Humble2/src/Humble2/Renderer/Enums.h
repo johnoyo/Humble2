@@ -80,6 +80,7 @@ namespace HBL2
 		DEPTH_ONLY,
 		COMPUTE,
 		FULLSCREEN,
+		DEBUG_DRAW,
 	};
 
 	// This enum is used when creating the shader through the CreateShader method of the Resourcemanager.

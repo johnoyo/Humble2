@@ -786,6 +786,20 @@ namespace HBL2
 
 		AssetManager::Instance->GetAssetAsync<Shader>(presentShaderAssetHandle, &ctx);
 
+		// Debug draw shader.
+		auto debugDrawShaderAssetHandle = CreateAsset({
+			.debugName = "debug-draw-shader-asset",
+			.filePath = "assets/shaders/debug-draw.slang",
+			.type = AssetType::Shader,
+		});
+
+		{
+			ShaderSerializer serializer(debugDrawShaderAssetHandle);
+			serializer.SerializeWithDefaultMetadata(ShaderType::DEBUG_DRAW);
+		}
+
+		AssetManager::Instance->GetAssetAsync<Shader>(debugDrawShaderAssetHandle, &ctx);
+
 		// Cache shader asset handles.
 		m_BuiltInAssets.push_back(invalidShaderAssetHandle);
 		m_BuiltInAssets.push_back(unlitShaderAssetHandle);
@@ -799,6 +813,7 @@ namespace HBL2
 		m_BuiltInAssets.push_back(equirectangularToSkyboxShaderAssetHandle);
 		m_BuiltInAssets.push_back(skinningShaderAssetHandle);
 		m_BuiltInAssets.push_back(presentShaderAssetHandle);
+		m_BuiltInAssets.push_back(debugDrawShaderAssetHandle);
 
 		// Cache shader resource handles.
 		m_BuiltInShaderAssets[BuiltInShader::INVALID] = invalidShaderAssetHandle;
@@ -813,6 +828,7 @@ namespace HBL2
 		m_BuiltInShaderAssets[BuiltInShader::EQUIRECTANGULAR_TO_SKYBOX] = equirectangularToSkyboxShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::SKINNING] = skinningShaderAssetHandle;
 		m_BuiltInShaderAssets[BuiltInShader::PRESENT] = presentShaderAssetHandle;
+		m_BuiltInShaderAssets[BuiltInShader::DEBUG_DRAW] = debugDrawShaderAssetHandle;
 
 		// Wait for all shader loading jobs to be completed before proceeding.
 		AssetManager::Instance->WaitForAsyncJobs(&ctx);
@@ -1289,6 +1305,7 @@ namespace HBL2
 			case ShaderType::UNLIT:
 				shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
 				break;
+			case ShaderType::DEBUG_DRAW:
 			case ShaderType::FULLSCREEN:
 				shaderRenderPass = Renderer::Instance->GetFullscreenRenderPass();
 				break;
@@ -1302,7 +1319,7 @@ namespace HBL2
 
 			Span<const Handle<BindGroupLayout>> shaderBindGroups;
 
-			if (type != ShaderType::FULLSCREEN)
+			if (type != ShaderType::FULLSCREEN && type != ShaderType::DEBUG_DRAW)
 			{
 				shaderBindGroups = {
 					outReflectionData.GetBindGroupLayout(0),	// Global bind group			(0)
