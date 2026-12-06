@@ -229,6 +229,8 @@ namespace HBL2
 			stream->ReadSpan<AssetPackFormat::Mesh::Metadata::SubMeshDescriptor>(obj.subMeshes, subMeshCount);
 
 			// Index buffer.
+			obj.indexBuffer.debugName = "index-buffer";
+
 			uint32_t indexBufferUsageFlags = 0;
 			stream->ReadRaw(indexBufferUsageFlags);
 			obj.indexBuffer.usage.SetRaw(indexBufferUsageFlags);
@@ -243,6 +245,8 @@ namespace HBL2
 			obj.indexBuffer.byteSize = indexBufferBytes.size();
 
 			// Vertex buffer.
+			obj.vertexBuffer.debugName = "vertex-buffer";
+
 			uint32_t vertexBufferUsageFlags = 0;
 			stream->ReadRaw(vertexBufferUsageFlags);
 			obj.vertexBuffer.usage.SetRaw(vertexBufferUsageFlags);
@@ -261,6 +265,8 @@ namespace HBL2
 			stream->ReadRaw(isSkinned);
 			if (isSkinned)
 			{
+				obj.skinBuffer.debugName = "skin-buffer";
+
 				uint32_t skinBufferUsageFlags = 0;
 				stream->ReadRaw(skinBufferUsageFlags);
 				obj.skinBuffer.usage.SetRaw(skinBufferUsageFlags);
