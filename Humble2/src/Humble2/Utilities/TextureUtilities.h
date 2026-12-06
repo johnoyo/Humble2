@@ -48,6 +48,7 @@ namespace HBL2
 		bool Save(const std::filesystem::path& path, const Span<const std::byte>& bytes, bool flip = false);
 
 		size_t GetTextureByteSize(TextureSettings& settings);
+		void PatchTextureFormat(Asset* asset, TextureSettings& settings);
 
 		void CreateAssetMetadataFile(Handle<Asset> handle);
 		void SerializeAssetMetadataFile(Handle<Asset> handle, const TextureSettings& settings);

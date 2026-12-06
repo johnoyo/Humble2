@@ -52,7 +52,7 @@ namespace HBL2
 			serializer.WriteRaw<uint64_t>(assetInfo.PackedOffset);
 			serializer.WriteRaw<uint64_t>(assetInfo.PackedSize);
 			serializer.WriteRaw<uint16_t>(assetInfo.Type);
-			serializer.WriteRaw<uint16_t>(assetInfo.Flags);
+			serializer.WriteRaw<uint8_t>(assetInfo.BuiltInAssetType);
 		}
 
 		progress = progress + 0.1f;
@@ -95,7 +95,7 @@ namespace HBL2
 			stream.ReadRaw<uint64_t>(assetInfo.PackedOffset);
 			stream.ReadRaw<uint64_t>(assetInfo.PackedSize);
 			stream.ReadRaw<uint16_t>(assetInfo.Type);
-			stream.ReadRaw<uint16_t>(assetInfo.Flags);
+			stream.ReadRaw<uint8_t>(assetInfo.BuiltInAssetType);
 		}
 
 		HBL2_CORE_TRACE("[AssetPack] Deserialized index with {} assets from AssetPack", assetCount);

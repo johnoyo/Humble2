@@ -574,14 +574,74 @@ namespace HBL2
 		assetPack.Header.BuildVersion = PlatformManager::Instance->GetCurrentDateTimeU64();
 		assetPack.Assets = FixedHashMap<UUID, AssetPack::AssetInfo>(scratch.GetArena(), assetMapSize);
 
+		// Retrieve all the all assets apart from the built in ones.
 		for (const auto handle : m_RegisteredAssets)
 		{
 			Asset* asset = GetAssetMetadata(handle);
 
+			bool isBuiltInAsset = false;
+			for (const auto builtInHandle : m_BuiltInAssets)
+			{
+				if (handle == builtInHandle)
+				{
+					isBuiltInAsset = true;
+					break;
+				}
+			}
+
+			if (isBuiltInAsset)
+			{
+				continue;
+			}
+
 			assetPack.Assets[asset->UUID] = {
 				.Type = (uint16_t)asset->Type,
-				.Flags = 0,
+				.BuiltInAssetType = 0,
 			};
+		}
+
+		// Retrieve all the built in assets.
+		for (const auto builtInHandle : m_BuiltInAssets)
+		{
+			for (const auto& [type, builtInShaderHandle] : m_BuiltInShaderAssets)
+			{
+				if (builtInHandle == builtInShaderHandle)
+				{
+					Asset* asset = GetAssetMetadata(builtInHandle);
+
+					assetPack.Assets[asset->UUID] = {
+						.Type = (uint16_t)asset->Type,
+						.BuiltInAssetType = (uint8_t)type,
+					};
+
+					continue;
+				}
+			}
+
+			for (const auto& [type, builtInMeshHandle] : m_BuiltInMeshAssets)
+			{
+				if (builtInHandle == builtInMeshHandle)
+				{
+					Asset* asset = GetAssetMetadata(builtInHandle);
+
+					assetPack.Assets[asset->UUID] = {
+						.Type = (uint16_t)asset->Type,
+						.BuiltInAssetType = (uint8_t)type,
+					};
+
+					continue;
+				}
+			}
+
+			if (builtInHandle == m_LitMaterialAsset || builtInHandle == m_UnlitMaterialAsset)
+			{
+				Asset* asset = GetAssetMetadata(builtInHandle);
+
+				assetPack.Assets[asset->UUID] = {
+					.Type = (uint16_t)asset->Type,
+					.BuiltInAssetType = (uint8_t)(builtInHandle == m_LitMaterialAsset ? BuiltInMaterial::LIT : BuiltInMaterial::UNLIT),
+				};
+			}
 		}
 
 		// Serialize Asset pack.
@@ -1489,7 +1549,7 @@ namespace HBL2
 			// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 			ShaderReflectionData shaderReflectionData;
-			ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, true);
+			ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, type == 1);
 
 			// Retrieve material bind group.
 			Handle<BindGroup> materialBindGroup;

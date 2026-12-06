@@ -294,7 +294,7 @@ namespace HBL2
 
             if (compressionResult)
             {
-                settings.PixelFormat = settings.PlatformCompressionFormat[(int)Platform::Windows];
+                settings.PixelFormat = format;
             }
             break;
         }
@@ -624,6 +624,38 @@ namespace HBL2
         return ImageSize(settings.Width, settings.Height, GetBlockFormatInfo(settings.PixelFormat));
     }
 
+    void TextureUtilities::PatchTextureFormat(Asset* asset, TextureSettings& settings)
+    {
+        const auto& path = asset->FilePath;
+        const auto& pathAsString = asset->FilePath.string();
+        const int platform = (int)PlatformManager::Instance->GetPlatform();
+
+        if (settings.PlatformCompressionMethod[platform] == CompressionMethod::NONE)
+        {
+            if (path.extension() == ".hdr")
+            {
+                settings.PixelFormat = Format::RGBA32_FLOAT;
+            }
+            else
+            {
+                if (pathAsString.find("_rough.") != pathAsString.npos || pathAsString.find("_metal.") != pathAsString.npos ||
+                    pathAsString.find("-rough.") != pathAsString.npos || pathAsString.find("-metal.") != pathAsString.npos ||
+                    pathAsString.find("_Roughness.") != pathAsString.npos || pathAsString.find("_Metalness.") != pathAsString.npos)
+                {
+                    settings.PixelFormat = Format::RGBA8_UNORM;
+                }
+                else
+                {
+                    settings.PixelFormat = Format::RGBA8_RGB;
+                }
+            }
+        }
+        else
+        {
+            settings.PixelFormat = settings.PlatformCompressionFormat[platform];
+        }
+    }
+
 	void TextureUtilities::CreateAssetMetadataFile(Handle<Asset> handle)
 	{
 		if (!AssetManager::Instance->IsAssetValid(handle))
@@ -653,25 +685,25 @@ namespace HBL2
         out << YAML::Key << "Windows" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)CompressionMethod::NONE;
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)Format::BC7_SRGB;
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)Format::BC7_SRGB;
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)CompressionQuality::MEDIUM;
         out << YAML::EndMap;
         out << YAML::Key << "MacOS" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)CompressionMethod::NONE;
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)Format::ASTC_4x4_SRGB;
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)Format::ASTC_4x4_SRGB;
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)CompressionQuality::MEDIUM;
         out << YAML::EndMap;
         out << YAML::Key << "Linux" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)CompressionMethod::NONE;
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)Format::BC7_SRGB;
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)Format::BC7_SRGB;
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)CompressionQuality::MEDIUM;
         out << YAML::EndMap;
         out << YAML::Key << "Web" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)CompressionMethod::NONE;
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)Format::BC7_SRGB;
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)Format::BC7_SRGB;
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)CompressionQuality::MEDIUM;
         out << YAML::EndMap;
         out << YAML::EndMap;
@@ -706,25 +738,25 @@ namespace HBL2
         out << YAML::Key << "Windows" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)settings.PlatformCompressionMethod[(int)Platform::Windows];
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)settings.PlatformCompressionFormat[(int)Platform::Windows];
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)settings.PlatformCompressionFormat[(int)Platform::Windows];
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)settings.PlatformCompressionQuality[(int)Platform::Windows];
         out << YAML::EndMap;
         out << YAML::Key << "MacOS" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)settings.PlatformCompressionMethod[(int)Platform::MacOS];
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)settings.PlatformCompressionFormat[(int)Platform::MacOS];
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)settings.PlatformCompressionFormat[(int)Platform::MacOS];
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)settings.PlatformCompressionQuality[(int)Platform::MacOS];
         out << YAML::EndMap;
         out << YAML::Key << "Linux" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)settings.PlatformCompressionMethod[(int)Platform::Linux];
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)settings.PlatformCompressionFormat[(int)Platform::Linux];
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)settings.PlatformCompressionFormat[(int)Platform::Linux];
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)settings.PlatformCompressionQuality[(int)Platform::Linux];
         out << YAML::EndMap;
         out << YAML::Key << "Web" << YAML::Value;
         out << YAML::BeginMap;
         out << YAML::Key << "Method" << YAML::Value << (uint32_t)settings.PlatformCompressionMethod[(int)Platform::Web];
-        out << YAML::Key << "Format" << YAML::Value << (uint32_t)settings.PlatformCompressionFormat[(int)Platform::Web];
+        out << YAML::Key << "Format" << YAML::Value << (uint64_t)settings.PlatformCompressionFormat[(int)Platform::Web];
         out << YAML::Key << "Quality" << YAML::Value << (uint32_t)settings.PlatformCompressionQuality[(int)Platform::Web];
         out << YAML::EndMap;
         out << YAML::EndMap;
@@ -818,7 +850,7 @@ namespace HBL2
 
                 if (platformNode["Format"].IsDefined())
                 {
-                    settings.PlatformCompressionFormat[index] = (Format)platformNode["Format"].as<uint32_t>();
+                    settings.PlatformCompressionFormat[index] = (Format)platformNode["Format"].as<uint64_t>();
                 }
 
                 if (platformNode["Quality"].IsDefined())
@@ -826,6 +858,8 @@ namespace HBL2
                     settings.PlatformCompressionQuality[index] = (CompressionQuality)platformNode["Quality"].as<uint32_t>();
                 }
             }
+
+            PatchTextureFormat(asset, settings);
         }
         catch (const YAML::Exception& e)
         {

@@ -22,7 +22,7 @@ namespace HBL2
 		virtual void RegisterAssets() override;
 		virtual void DeregisterAssets() override;
 
-		Handle<Asset> CreateAsset(UUID assetUUID, const AssetDescriptor&& desc);
+		Handle<Asset> CreateAsset(UUID assetUUID, uint8_t builtInAssetType, const AssetDescriptor&& desc);
 
 	protected:
 		virtual uint32_t LoadAsset(Handle<Asset> handle) override;

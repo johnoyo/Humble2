@@ -25,7 +25,7 @@ namespace HBL2
 			uint64_t PackedOffset = 0;
 			uint64_t PackedSize = 0;
 			uint16_t Type = 0;
-			uint16_t Flags = 0;
+			uint8_t BuiltInAssetType = 0;
 		};
 
 		struct FileHeader
@@ -96,9 +96,10 @@ namespace HBL2
 					StaticDArray<BufferEntry, 8> buffers;
 				};
 
+				ShaderType ShaderType = ShaderType::NONE;
 				StaticDArray<ShaderDescriptor::RenderPipeline::PackedVariant, 16> ShaderVariants;
 				StaticDArray<ShaderDescriptor::RenderPipeline::VertexBufferBinding, 2> VertexBufferBindings;
-				StaticDArray<BindGroupLayoutDescriptor, 3> BindGroupLayoutDescriptors;
+				StaticDArray<BindGroupLayoutDescriptor, 4> BindGroupLayoutDescriptors;
 				BindGroupDescriptor ShaderBindGroupDescriptor;
 				StaticDArray<StaticDArray<ShaderConstant, 8>, 16> SpecializationConstantsPerVariant;
 				ByteSpan VertexShaderCode;

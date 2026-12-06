@@ -104,7 +104,7 @@ namespace HBL2
 		const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		std::ifstream metadataStream(shaderPath.string() + ".hblshader");
 
@@ -128,14 +128,13 @@ namespace HBL2
 		const std::string& shaderName = asset->FilePath.filename().stem().string();
 
 		AssetPackFormat::Shader shaderAssetPackFormat;
-		ShaderType type = ShaderType::NONE;
 
 		// Retrieve shader variants.
 		const auto& shaderProperties = data["Shader"];
 		{
 			if (shaderProperties)
 			{
-				type = (ShaderType)shaderProperties["Type"].as<uint32_t>();
+				shaderAssetPackFormat.Data.ShaderType = (ShaderType)shaderProperties["Type"].as<uint32_t>();
 
 				// Get shader variants property.
 				const auto& shaderVariantsProperty = shaderProperties["Variants"];
@@ -208,7 +207,7 @@ namespace HBL2
 		
 		// Compile shader and retrieve compilation and reflection data.
 		ShaderReflectionData outReflectionData;
-		bool attachLightingModules = (type == ShaderType::LIT);
+		bool attachLightingModules = (shaderAssetPackFormat.Data.ShaderType == ShaderType::LIT);
 		const auto& compilationData = ShaderUtilities::Get().Compile(shaderPath.string(), &outReflectionData, attachLightingModules);
 
 		if (!compilationData.IsValid())
@@ -228,10 +227,10 @@ namespace HBL2
 
 		// Retrieve shader bind group layouts.
 		{
-			shaderAssetPackFormat.Data.BindGroupLayoutDescriptors.resize(3);
+			shaderAssetPackFormat.Data.BindGroupLayoutDescriptors.resize(4);
 			for (const auto& descriptorSet : outReflectionData.descriptorSets)
 			{
-				if (descriptorSet.set >= 3)
+				if (descriptorSet.set >= 4)
 				{
 					continue;
 				}
@@ -462,9 +461,14 @@ namespace HBL2
 		}
 
 		// Retrieve shader code.
+		if (shaderAssetPackFormat.Data.ShaderType != ShaderType::COMPUTE)
 		{
 			shaderAssetPackFormat.Data.VertexShaderCode = ByteSpan(compilationData.vertexShaderCode.ptr, compilationData.vertexShaderCode.size);
 			shaderAssetPackFormat.Data.FragmentShaderCode = ByteSpan(compilationData.fragmentShaderCode.ptr, compilationData.fragmentShaderCode.size);
+		}
+		else
+		{
+			shaderAssetPackFormat.Data.ComputeShaderCode = ByteSpan(compilationData.computeShaderCode.ptr, compilationData.computeShaderCode.size);
 		}
 
 		// Serialize to stream.
@@ -472,6 +476,9 @@ namespace HBL2
 
 		// Serialize ShaderAssetPackFormat header.
 		stream.WriteRaw<AssetPackFormat::Shader::FileHeader>(shaderAssetPackFormat.Header);
+
+		// Serialize ShaderType.
+		stream.WriteRaw<uint32_t>((uint32_t)shaderAssetPackFormat.Data.ShaderType);
 
 		// Serialize ShaderVariants.
 		stream.WriteSpan<ShaderDescriptor::RenderPipeline::PackedVariant>(shaderAssetPackFormat.Data.ShaderVariants);
@@ -517,9 +524,16 @@ namespace HBL2
 			stream.WriteSpan<ShaderConstant>(variantSpecializationConstants);
 		}
 
-		// Serialize VertexShaderCode and FragmentShaderCode.
-		stream.WriteBytes(shaderAssetPackFormat.Data.VertexShaderCode);
-		stream.WriteBytes(shaderAssetPackFormat.Data.FragmentShaderCode);
+		// Serialize the appropriate shader code.
+		if (shaderAssetPackFormat.Data.ShaderType != ShaderType::COMPUTE)
+		{
+			stream.WriteBytes(shaderAssetPackFormat.Data.VertexShaderCode);
+			stream.WriteBytes(shaderAssetPackFormat.Data.FragmentShaderCode);
+		}
+		else
+		{
+			stream.WriteBytes(shaderAssetPackFormat.Data.ComputeShaderCode);
+		}
 
 		uint64_t writtenSize = stream.GetStreamPosition() - startPosition;
 
@@ -538,7 +552,7 @@ namespace HBL2
 		const std::filesystem::path& materialPath = std::filesystem::exists(fileSystemPath) ? fileSystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 				
 		AssetPackFormat::Material materialAssetPackFormat;
 
@@ -654,10 +668,10 @@ namespace HBL2
 		const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / shaderAsset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
-		//		 meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
+		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
 
 		ShaderReflectionData shaderReflectionData;
-		ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, true);
+		ShaderUtilities::Get().Reflect(shaderPath.string(), &shaderReflectionData, materialAssetPackFormat.Data.Type == 1);
 
 		// Retrieve material bind group.
 		ScratchArena scratch(Allocator::FrameArenaMT);
@@ -877,12 +891,16 @@ namespace HBL2
 		stream.WriteRaw<uint32_t>(materialAssetPackFormat.Data.Type);
 		stream.WriteRaw<UUID>(materialAssetPackFormat.Data.ShaderUUID);
 
+		// Serialize material variant hash.
+		stream.WriteObject<ShaderDescriptor::RenderPipeline::PackedVariant>(variantDesc);
+
 		// Serialize MaterialBindGroupDescriptor.
 		stream.WriteSpan<AssetPackFormat::BindGroupLayoutDescriptor::TextureBinding>(materialAssetPackFormat.Data.MaterialBindGroupDescriptor.layout.textureBindings);
 		stream.WriteSpan<AssetPackFormat::BindGroupLayoutDescriptor::BufferBinding>(materialAssetPackFormat.Data.MaterialBindGroupDescriptor.layout.bufferBindings);
 
 		stream.WriteSpan<AssetPackFormat::Material::Metadata::BindGroupDescriptor::TextureEntry>(materialAssetPackFormat.Data.MaterialBindGroupDescriptor.textures);
 
+		stream.WriteRaw<uint32_t>(materialAssetPackFormat.Data.MaterialBindGroupDescriptor.buffers.size());
 		for (auto& buffer : materialAssetPackFormat.Data.MaterialBindGroupDescriptor.buffers)
 		{
 			stream.WriteRaw<uint32_t>(buffer.byteOffset);
@@ -890,14 +908,10 @@ namespace HBL2
 
 			stream.WriteRaw<uint32_t>(buffer.buffer.usage.GetRaw());
 			stream.WriteRaw<uint32_t>((uint32_t)buffer.buffer.memoryUsage);
-			stream.WriteRaw<uint32_t>(buffer.buffer.byteSize);
 
 			ByteSpan bufferBytes(buffer.buffer.initialData, buffer.buffer.byteSize);
 			stream.WriteBytes(bufferBytes);
 		}
-
-		// Serialize material variant hash.
-		stream.WriteRaw<packed_size>(variantDesc.Key());
 
 		uint64_t writtenSize = stream.GetStreamPosition() - startPosition;
 

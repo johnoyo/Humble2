@@ -94,37 +94,38 @@ namespace HBL2
         for (const auto& [assetUUID, assetInfo] : m_AssetPack.Assets)
         {
             AssetType assetType = (AssetType)assetInfo.Type;
+            uint8_t builtInAssetType = assetInfo.BuiltInAssetType;
 
             switch (assetType)
             {
             case AssetType::Texture:
-                CreateAsset(assetUUID, { .debugName = "texture-asset", .type = AssetType::Texture, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "texture-asset", .type = AssetType::Texture, });
                 break;
             case AssetType::Shader:
-                CreateAsset(assetUUID, { .debugName = "shader-asset", .type = AssetType::Shader, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "shader-asset", .type = AssetType::Shader, });
                 break;
             case AssetType::Material:
-                CreateAsset(assetUUID, { .debugName = "material-asset", .type = AssetType::Material, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "material-asset", .type = AssetType::Material, });
                 break;
             case AssetType::Scene:
-                CreateAsset(assetUUID, { .debugName = "scene-asset", .type = AssetType::Scene, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "scene-asset", .type = AssetType::Scene, });
                 break;
             case AssetType::Mesh:
-                CreateAsset(assetUUID, { .debugName = "mesh-asset", .type = AssetType::Mesh, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "mesh-asset", .type = AssetType::Mesh, });
                 break;
             case AssetType::Script:
-                CreateAsset(assetUUID, { .debugName = "script-asset", .type = AssetType::Script, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "script-asset", .type = AssetType::Script, });
                 break;
             case AssetType::Sound:
-                CreateAsset(assetUUID, { .debugName = "sound-asset", .type = AssetType::Sound, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "sound-asset", .type = AssetType::Sound, });
                 break;
             case AssetType::Prefab:
-                CreateAsset(assetUUID, { .debugName = "prefab-asset", .type = AssetType::Prefab, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "prefab-asset", .type = AssetType::Prefab, });
                 break;
             case AssetType::None:
                 HBL2_CORE_ERROR("Aborting asset creation, asset type is None.");
                 break;
-            }                
+            }
         }
     }
 
@@ -141,9 +142,14 @@ namespace HBL2
         // Clear asset handle caches.
         m_RegisteredAssets.clear();
         m_RegisteredAssetMap.clear();
+        m_BuiltInAssets.clear();
+        m_BuiltInShaderAssets.clear();
+        m_BuiltInMeshAssets.clear();
+        m_LitMaterialAsset = {};
+        m_UnlitMaterialAsset = {};
     }
 
-    Handle<Asset> RuntimeAssetManager::CreateAsset(UUID assetUUID, const AssetDescriptor&& desc)
+    Handle<Asset> RuntimeAssetManager::CreateAsset(UUID assetUUID, uint8_t builtInAssetType, const AssetDescriptor&& desc)
     {
         auto handle = GetHandleFromUUID(assetUUID);
 
@@ -159,6 +165,35 @@ namespace HBL2
 
         m_RegisteredAssets.push_back(handle);
         m_RegisteredAssetMap[asset->UUID] = handle;
+
+        // Cache the asset handle if its a built in asset.
+        if (builtInAssetType != 0)
+        {
+            if (asset->Type == AssetType::Shader)
+            {
+                m_BuiltInAssets.push_back(handle);
+                m_BuiltInShaderAssets[(BuiltInShader)builtInAssetType] = handle;
+            }
+            else if (asset->Type == AssetType::Mesh)
+            {
+                m_BuiltInAssets.push_back(handle);
+                m_BuiltInMeshAssets[(BuiltInMesh)builtInAssetType] = handle;
+            }
+            else if (asset->Type == AssetType::Material)
+            {
+                m_BuiltInAssets.push_back(handle);
+
+                BuiltInMaterial materialType = (BuiltInMaterial)builtInAssetType;
+                if (materialType == BuiltInMaterial::LIT)
+                {
+                    m_LitMaterialAsset = handle;
+                }
+                else if (materialType == BuiltInMaterial::UNLIT)
+                {
+                    m_UnlitMaterialAsset = handle;
+                }
+            }
+        }
 
         return handle;
     }
@@ -263,19 +298,23 @@ namespace HBL2
     {
         int width, height;
         uint64_t format;
+        Format textureFormat;
 
         stream.ReadRaw(width);
         stream.ReadRaw(height);
         stream.ReadRaw(format);
+
+        textureFormat = (Format)format;
 
         ByteSpan textureData;
         stream.ReadBytes(textureData);
 
         // Create the texture.
         auto texture = ResourceManager::Instance->CreateTexture({
+            .debugName = "runtime-texture",
             .dimensions = { width, height, 1 },
-            .format = (Format)format,
-            .internalFormat = (Format)format,
+            .format = textureFormat,
+            .internalFormat = textureFormat,
             .usage = { TextureUsage::SAMPLED, TextureUsage::COPY_DST },
             .aspect = TextureAspect::COLOR,
             .sampler = { .filter = TextureFilter::LINEAR },
@@ -301,6 +340,14 @@ namespace HBL2
         {
             HBL2_CORE_ERROR("AssetPack shader file format version {} is not compatible with current version {}", shaderAssetPackFormat.Header.Version, AssetPackFormat::Shader::CurrentVersion);
             return Handle<Shader>();
+        }
+
+        // Retrieve shader type.
+        ShaderType shaderType = ShaderType::NONE;
+        {
+            uint32_t type = 0;
+            stream.ReadRaw<uint32_t>(type);
+            shaderType = (ShaderType)type;
         }
 
         // Retrieve shader variants.
@@ -331,7 +378,7 @@ namespace HBL2
         }
 
         // Retrieve shader bind group layouts.
-        StaticDArray<Handle<BindGroupLayout>, 3> bindGroupLayouts;
+        StaticDArray<Handle<BindGroupLayout>, 4> bindGroupLayouts;
         {
             uint32_t bindGroupLayoutDescriptorSize = 0;
             stream.ReadRaw<uint32_t>(bindGroupLayoutDescriptorSize);
@@ -445,13 +492,16 @@ namespace HBL2
                 }
             }
 
-            // Create the shader bind group resource.
-            shaderBindGroup = ResourceManager::Instance->CreateBindGroup({
-                .debugName = "shader-bind-group",
-                .layout = bindGroupLayouts[1],
-                .textures = finalTextureEntries,
-                .buffers = finalBufferEntries,
-            });
+            if (!finalBufferEntries.empty() || !finalTextureEntries.empty())
+            {
+                // Create the shader bind group resource.
+                shaderBindGroup = ResourceManager::Instance->CreateBindGroup({
+                    .debugName = "shader-bind-group",
+                    .layout = bindGroupLayouts[1],
+                    .textures = finalTextureEntries,
+                    .buffers = finalBufferEntries,
+                });
+            }
         }        
 
         // Retrieve shader specialization constants per variant.
@@ -474,33 +524,85 @@ namespace HBL2
             {
                 specializationConstantsPerVariant.push_back(Span<const ShaderConstant>(constants.data(), constants.size()));
             }
-        }
+        }       
 
-        // Retrieve shader code.
+        // Create shader resource appropriately.
+        Handle<Shader> shader;
+        if (shaderType != ShaderType::COMPUTE)
         {
-            stream.ReadBytes(shaderAssetPackFormat.Data.VertexShaderCode);
-            stream.ReadBytes(shaderAssetPackFormat.Data.FragmentShaderCode);
-        }
+            // Retrieve shader code.
+            {
+                stream.ReadBytes(shaderAssetPackFormat.Data.VertexShaderCode);
+                stream.ReadBytes(shaderAssetPackFormat.Data.FragmentShaderCode);
+            }
 
-        // Create shader resource.
-        auto shader = ResourceManager::Instance->CreateShader({
-            .debugName = "runtime-shader",
-            .VS { .code = { (uint8_t*)shaderAssetPackFormat.Data.VertexShaderCode.data(), shaderAssetPackFormat.Data.VertexShaderCode.size() }, .entryPoint = "mainVS" },
-            .FS { .code = { (uint8_t*)shaderAssetPackFormat.Data.FragmentShaderCode.data(), shaderAssetPackFormat.Data.FragmentShaderCode.size() }, .entryPoint = "mainPS" },
-            .bindGroups {
-                bindGroupLayouts[0],		                    // Global bind group			(0)
-                bindGroupLayouts[1],		                    // Global user bind group		(1)
-                bindGroupLayouts[2],		                    // Material / user bind group	(2)
-                Renderer::Instance->GetDynamicBindingsLayout(),	// Draw bind group				(3)
-            },
-            .renderPipeline {
-                .vertexBufferBindings = shaderAssetPackFormat.Data.VertexBufferBindings,
-                .variants = shaderAssetPackFormat.Data.ShaderVariants,
-                .specializationConstantsPerVariant = { specializationConstantsPerVariant.data(), specializationConstantsPerVariant.size() },
-            },
-            .renderPass = Renderer::Instance->GetRenderingRenderPass(),
-            .shaderBindGroup = shaderBindGroup,
-        });
+            Handle<RenderPass> shaderRenderPass;
+
+            switch (shaderType)
+            {
+            case ShaderType::LIT:
+            case ShaderType::UNLIT:
+                shaderRenderPass = Renderer::Instance->GetRenderingRenderPass();
+                break;
+            case ShaderType::DEBUG_DRAW:
+            case ShaderType::FULLSCREEN:
+                shaderRenderPass = Renderer::Instance->GetFullscreenRenderPass();
+                break;
+            case ShaderType::DEPTH_ONLY:
+                shaderRenderPass = Renderer::Instance->GetDepthOnlyRenderPass();
+                break;
+            }
+
+            Span<const Handle<BindGroupLayout>> shaderBindGroups;
+
+            if (shaderType != ShaderType::FULLSCREEN && shaderType != ShaderType::DEBUG_DRAW)
+            {
+                shaderBindGroups = {
+                    bindGroupLayouts[0],	// Global bind group			(0)
+                    bindGroupLayouts[1],	// Global user bind group		(1)
+                    bindGroupLayouts[2],	// Material / user bind group	(2)
+                    bindGroupLayouts[3],    // Draw bind group				(3)
+                };
+            }
+            else
+            {
+                shaderBindGroups = {
+                    bindGroupLayouts[0],
+                };
+            }
+
+            shader = ResourceManager::Instance->CreateShader({
+                .debugName = "runtime-shader",
+                .VS {.code = { (uint8_t*)shaderAssetPackFormat.Data.VertexShaderCode.data(), shaderAssetPackFormat.Data.VertexShaderCode.size() }, .entryPoint = "mainVS" },
+                .FS {.code = { (uint8_t*)shaderAssetPackFormat.Data.FragmentShaderCode.data(), shaderAssetPackFormat.Data.FragmentShaderCode.size() }, .entryPoint = "mainPS" },
+                .bindGroups = shaderBindGroups,
+                .renderPipeline {
+                    .vertexBufferBindings = shaderAssetPackFormat.Data.VertexBufferBindings,
+                    .variants = shaderAssetPackFormat.Data.ShaderVariants,
+                    .specializationConstantsPerVariant = { specializationConstantsPerVariant.data(), specializationConstantsPerVariant.size() },
+                },
+                .renderPass = shaderRenderPass,
+                .shaderBindGroup = shaderBindGroup,
+            });
+        }
+        else
+        {
+            // Retrieve shader code.
+            stream.ReadBytes(shaderAssetPackFormat.Data.ComputeShaderCode);
+
+            shader = ResourceManager::Instance->CreateShader({
+                .debugName = "runtime-compute-shader",
+                .type = ShaderKind::COMPUTE,
+                .CS { .code = { (uint8_t*)shaderAssetPackFormat.Data.ComputeShaderCode.data(), shaderAssetPackFormat.Data.ComputeShaderCode.size() }, .entryPoint = "mainCS" },
+                .bindGroups {
+                    bindGroupLayouts[0],
+                },
+                .renderPipeline {
+                    .variants = shaderAssetPackFormat.Data.ShaderVariants,
+                },
+                .threadsPerThreadGroup = { 16, 16, 1 }, // TODO! Fill this from reflection info.
+            });
+        }        
 
         return shader;
     }
@@ -536,6 +638,10 @@ namespace HBL2
             shaderAssetHandle = AssetManager::Instance->GetHandleFromUUID(materialAssetPackFormat.Data.ShaderUUID);
             AssetManager::Instance->GetAsset<Shader>(materialAssetPackFormat.Data.ShaderUUID);
         }
+
+        // Retrieve material variant hash.
+        ShaderDescriptor::RenderPipeline::PackedVariant variantDesc;
+        stream.ReadObject<ShaderDescriptor::RenderPipeline::PackedVariant>(variantDesc);
 
         // Retrieve material bind group.
         Handle<BindGroup> materialBindGroup;
@@ -632,18 +738,11 @@ namespace HBL2
 
             // Create the material bind group resource.
             materialBindGroup = ResourceManager::Instance->CreateBindGroup({
-                .debugName = "shader-bind-group",
+                .debugName = "material-bind-group",
                 .layout = bindGroupLayout,
                 .textures = finalTextureEntries,
                 .buffers = finalBufferEntries,
             });
-        }
-
-        // Retrieve material variant hash.
-        ShaderDescriptor::RenderPipeline::PackedVariant variantDesc;
-        {
-            stream.ReadRaw<packed_size>(materialAssetPackFormat.Data.MaterialVariantHash);
-            variantDesc = ShaderDescriptor::RenderPipeline::PackedVariant::FromKey(materialAssetPackFormat.Data.MaterialVariantHash);
         }
 
         uint32_t dynamicUniformBufferRange = (materialType == 0 ? sizeof(PerDrawDataSprite) : sizeof(PerDrawData));

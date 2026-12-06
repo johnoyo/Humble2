@@ -49,7 +49,7 @@ namespace HBL2
 		StaticFunction<void(Handle<T>), 64> m_MainThreadCallback;
 	};
 
-	enum class HBL2_API BuiltInShader : uint16_t
+	enum class HBL2_API BuiltInShader : uint8_t
 	{
 		NONE = 0,
 		INVALID,
@@ -67,14 +67,14 @@ namespace HBL2
 		DEBUG_DRAW,
 	};
 
-	enum class HBL2_API BuiltInMaterial : uint16_t
+	enum class HBL2_API BuiltInMaterial : uint8_t
 	{
 		NONE = 0,
-		LIT = 0,
+		LIT,
 		UNLIT,
 	};
 
-	enum class HBL2_API BuiltInMesh : uint16_t
+	enum class HBL2_API BuiltInMesh : uint8_t
 	{
 		NONE = 0,
 		PLANE,
