@@ -228,7 +228,7 @@ namespace HBL2
 		auto entity = scene->CreateEntity("Sprite");
 		scene->AddComponent<HBL2::Component::EditorVisible>(entity);
 		auto& sprite = scene->AddComponent<HBL2::Component::Sprite>(entity);
-		sprite.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::LIT);
+		sprite.Material = AssetManager::Instance->GetBuiltInMaterialAsset(BuiltInMaterial::UNLIT);
 
 		return entity;
 	}

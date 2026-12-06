@@ -697,10 +697,11 @@ namespace HBL2
                 stream.ReadRaw<uint32_t>(memoryUsage);
                 bufferEntries[i].buffer.memoryUsage = (MemoryUsage)memoryUsage;
 
-                stream.ReadRaw<uint32_t>(bufferEntries[i].buffer.byteSize);
+                ByteSpan bufferBytes;
+                stream.ReadBytes(bufferBytes);
 
-                ByteSpan bufferBytes(bufferEntries[i].buffer.initialData, bufferEntries[i].buffer.byteSize);
-                stream.ReadBytes(bufferBytes, bufferEntries[i].buffer.byteSize);
+                bufferEntries[i].buffer.initialData = bufferBytes.data();
+                bufferEntries[i].buffer.byteSize = bufferBytes.size();
             }
 
             // Populate actual texture entries that will be used to create the bind group.
