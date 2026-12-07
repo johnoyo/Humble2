@@ -34,8 +34,8 @@ namespace HBL2
 		Handle<Material> ImportMaterial(Asset* asset, FileStreamReader& stream);
 		Handle<Mesh> ImportMesh(Asset* asset, FileStreamReader& stream);
 		Handle<Scene> ImportScene(Asset* asset, FileStreamReader& stream);
-		Handle<Sound> ImportSound(Asset* asset, FileStreamReader& stream);
 		Handle<Prefab> ImportPrefab(Asset* asset, FileStreamReader& stream);
+		Handle<Sound> ImportSound(Asset* asset, FileStreamReader& stream);
 		Handle<Script> ImportScript(Asset* asset, FileStreamReader& stream);
 
 		void UnloadTexture(Asset* asset);

@@ -395,6 +395,32 @@ namespace HBL2
 	};
 
 	template<>
+	struct Serializer<PrefabDescriptor>
+	{
+		static bool Serialize(FileStreamWriter* stream, const PrefabDescriptor& obj)
+		{
+			stream->WriteRaw(obj.uuid);
+			stream->WriteRaw(obj.version);
+			stream->WriteRaw(obj.baseEntityUUID);
+			stream->WriteRaw(obj.maxEntities);
+			stream->WriteRaw(obj.maxComponents);
+
+			return true;
+		}
+
+		static bool Deserialize(FileStreamReader* stream, PrefabDescriptor& obj)
+		{
+			stream->ReadRaw(obj.uuid);
+			stream->ReadRaw(obj.version);
+			stream->ReadRaw(obj.baseEntityUUID);
+			stream->ReadRaw(obj.maxEntities);
+			stream->ReadRaw(obj.maxComponents);
+
+			return true;
+		}
+	};
+
+	template<>
 	struct Serializer<Component::AnimationCurve::KeyFrame>
 	{
 		static bool Serialize(FileStreamWriter* stream, const Component::AnimationCurve::KeyFrame& obj)

@@ -5,6 +5,7 @@
 #include "Project/Project.h"
 
 #include "Scene/RuntimeSceneSerializer.h"
+#include "Prefab/RuntimePrefabSerializer.h"
 
 #include "Systems/HierachySystem.h"
 #include "Systems/CameraSystem.h"
@@ -936,14 +937,49 @@ namespace HBL2
         return sceneHandle;
     }
 
+    Handle<Prefab> RuntimeAssetManager::ImportPrefab(Asset* asset, FileStreamReader& stream)
+    {
+        AssetPackFormat::Prefab prefabAssetPackFormat;
+
+        stream.ReadRaw<AssetPackFormat::Prefab::FileHeader>(prefabAssetPackFormat.Header);
+        bool validHeader = memcmp(prefabAssetPackFormat.Header.HEADER, "HBLPF", 5) == 0;
+        HBL2_CORE_ASSERT(validHeader, "Invalid asset pack prefab header, aborting prefab asset load!");
+        if (!validHeader)
+        {
+            return Handle<Prefab>();
+        }
+
+        if (prefabAssetPackFormat.Header.Version != AssetPack::CurrentVersion)
+        {
+            HBL2_CORE_ERROR("AssetPack prefab file format version {} is not compatible with current version {}", prefabAssetPackFormat.Header.Version, AssetPackFormat::Prefab::CurrentVersion);
+            return Handle<Prefab>();
+        }
+
+        // Retrieve prefab descriptor.
+        stream.ReadObject<PrefabDescriptor>(prefabAssetPackFormat.Data.Descriptor);
+
+        // Create prefab resource.
+        auto prefabHandle = ResourceManager::Instance->CreatePrefab(std::move(prefabAssetPackFormat.Data.Descriptor));
+
+        // Retrieve prefab object.
+        Prefab* prefab = ResourceManager::Instance->GetPrefab(prefabHandle);
+
+        if (prefab == nullptr)
+        {
+            HBL2_CORE_ERROR("Prefab asset \"{0}\" is invalid, aborting prefab load.", asset->FilePath.filename().stem().string());
+            return Handle<Prefab>();
+        }
+
+        // Deserialize the source prefab into the prefabs' sub-scene.
+        RuntimePrefabSerializer serializer(prefab);
+        serializer.Deserialize(stream);
+
+        return prefabHandle;
+    }
+
     Handle<Sound> RuntimeAssetManager::ImportSound(Asset* asset, FileStreamReader& stream)
     {
         return Handle<Sound>();
-    }
-
-    Handle<Prefab> RuntimeAssetManager::ImportPrefab(Asset* asset, FileStreamReader& stream)
-    {
-        return Handle<Prefab>();
     }
 
     Handle<Script> RuntimeAssetManager::ImportScript(Asset* asset, FileStreamReader& stream)

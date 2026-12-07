@@ -61,7 +61,7 @@ namespace HBL2
 		else
 		{
 			// NOTE: This branch is only hit when we drag and drop an entity from the hierachy panel
-			//		 to the content browser to create a new prefab.
+			// to the content browser to create a new prefab.
 			baseEntity = activeScene->FindEntityByUUID(prefabDesc.baseEntityUUID);
 		}
 

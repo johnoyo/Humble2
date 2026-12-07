@@ -6,13 +6,14 @@
 #include "Utilities/YamlUtilities.h"
 
 #include "Scene/RuntimeSceneSerializer.h"
+#include "Prefab/RuntimePrefabSerializer.h"
 
 namespace HBL2
 {
     bool AssetPack::Serialize(UUID assetUUID, FileStreamWriter& stream)
     {
-        Handle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
-        Asset* asset = AssetManager::Instance->GetAssetMetadata(assetHandle);
+        RefHandle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
+        Asset* asset = AssetManager::Instance->GetAssetMetadata(assetHandle.Get());
 
 		if (asset == nullptr)
 		{
@@ -32,27 +33,35 @@ namespace HBL2
         switch (asset->Type)
         {
 		case AssetType::Texture:
+			AssetManager::Instance->GetAsset<Texture>(assetHandle.Get());
 			result = SerializeTexture(asset, stream);
 			break;
 		case AssetType::Shader:
+			AssetManager::Instance->GetAsset<Shader>(assetHandle.Get());
 			result = SerializeShader(asset, stream);
 			break;
 		case AssetType::Material:
+			AssetManager::Instance->GetAsset<Material>(assetHandle.Get());
 			result = SerializeMaterial(asset, stream);
 			break;
 		case AssetType::Mesh:
+			AssetManager::Instance->GetAsset<Mesh>(assetHandle.Get());
 			result = SerializeMesh(asset, stream);
 			break;
 		case AssetType::Scene:
+			AssetManager::Instance->GetAsset<Scene>(assetHandle.Get());
 			result = SerializeScene(asset, stream);
 			break;
 		case AssetType::Script:
+			AssetManager::Instance->GetAsset<Script>(assetHandle.Get());
 			result = SerializeScript(asset, stream);
 			break;
 		case AssetType::Sound:
+			AssetManager::Instance->GetAsset<Sound>(assetHandle.Get());
 			result = SerializeSound(asset, stream);
 			break;
 		case AssetType::Prefab:
+			AssetManager::Instance->GetAsset<Prefab>(assetHandle.Get());
 			result = SerializePrefab(asset, stream);
 			break;
 		case AssetType::None:
@@ -1112,7 +1121,34 @@ namespace HBL2
 
 	bool AssetPack::SerializePrefab(Asset* asset, FileStreamWriter& stream)
 	{
-		return false;
+		// Retrieve prefab handle.
+		Handle<Prefab> handle = Handle<Prefab>::UnPack(asset->Indentifier);
+		Prefab* prefab = ResourceManager::Instance->GetPrefab(handle);
+
+		AssetPackFormat::Prefab prefabAssetPackFormat;
+
+		// Retrieve prefab descriptor.
+		prefabAssetPackFormat.Data.Descriptor = prefab->GetDescriptor();
+
+		// Serialize to stream.
+		uint64_t startPosition = stream.GetStreamPosition();
+
+		// Serialize prefab header.
+		stream.WriteRaw<AssetPackFormat::Prefab::FileHeader>(prefabAssetPackFormat.Header);
+
+		// Serialize prefab descriptor.
+		stream.WriteObject<PrefabDescriptor>(prefabAssetPackFormat.Data.Descriptor);
+
+		RuntimePrefabSerializer serializer(prefab);
+		serializer.Serialize(stream);
+
+		uint64_t writtenSize = stream.GetStreamPosition() - startPosition;
+
+		// Store offsets in binary blob.
+		Assets[asset->UUID].PackedOffset = startPosition;
+		Assets[asset->UUID].PackedSize = writtenSize;
+
+		return true;
 	}
 
 	bool AssetPack::SerializeScript(Asset* asset, FileStreamWriter& stream)
