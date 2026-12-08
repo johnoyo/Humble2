@@ -597,6 +597,7 @@ namespace HBL2
 			assetPack.Assets[asset->UUID] = {
 				.Type = (uint16_t)asset->Type,
 				.BuiltInAssetType = 0,
+				.Pinned = asset->Pinned,
 			};
 		}
 
@@ -612,6 +613,7 @@ namespace HBL2
 					assetPack.Assets[asset->UUID] = {
 						.Type = (uint16_t)asset->Type,
 						.BuiltInAssetType = (uint8_t)type,
+						.Pinned = asset->Pinned,
 					};
 
 					continue;
@@ -627,6 +629,7 @@ namespace HBL2
 					assetPack.Assets[asset->UUID] = {
 						.Type = (uint16_t)asset->Type,
 						.BuiltInAssetType = (uint8_t)type,
+						.Pinned = asset->Pinned,
 					};
 
 					continue;
@@ -640,6 +643,7 @@ namespace HBL2
 				assetPack.Assets[asset->UUID] = {
 					.Type = (uint16_t)asset->Type,
 					.BuiltInAssetType = (uint8_t)(builtInHandle == m_LitMaterialAsset ? BuiltInMaterial::LIT : BuiltInMaterial::UNLIT),
+					.Pinned = asset->Pinned,
 				};
 			}
 		}

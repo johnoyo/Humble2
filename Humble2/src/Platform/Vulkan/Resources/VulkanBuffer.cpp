@@ -41,7 +41,7 @@ namespace HBL2
 		vmaAllocCreateInfo.usage = Cold->MemoryUsage;
 
 #if DEBUG
-		if (false)
+		if (true)
 		{
 			vmaAllocCreateInfo.flags = VMA_ALLOCATION_CREATE_USER_DATA_COPY_STRING_BIT;
 			vmaAllocCreateInfo.pUserData = (void*)Cold->DebugName;

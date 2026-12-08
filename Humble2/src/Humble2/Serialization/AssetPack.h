@@ -27,6 +27,7 @@ namespace HBL2
 			uint64_t PackedSize = 0;
 			uint16_t Type = 0;
 			uint8_t BuiltInAssetType = 0;
+			bool Pinned = 0;
 		};
 
 		struct FileHeader
@@ -39,7 +40,7 @@ namespace HBL2
 		FileHeader Header;
 		FixedHashMap<UUID, AssetInfo> Assets;
 
-		bool Serialize(UUID assetUUID, FileStreamWriter& stream);
+		bool Serialize(Handle<Asset> assetHandle, FileStreamWriter& stream);
 
 	private:
 		bool SerializeTexture(Asset* asset, FileStreamWriter& stream);

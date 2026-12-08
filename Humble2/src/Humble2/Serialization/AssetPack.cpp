@@ -10,10 +10,9 @@
 
 namespace HBL2
 {
-    bool AssetPack::Serialize(UUID assetUUID, FileStreamWriter& stream)
+    bool AssetPack::Serialize(Handle<Asset> assetHandle, FileStreamWriter& stream)
     {
-        RefHandle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
-        Asset* asset = AssetManager::Instance->GetAssetMetadata(assetHandle.Get());
+        Asset* asset = AssetManager::Instance->GetAssetMetadata(assetHandle);
 
 		if (asset == nullptr)
 		{
@@ -24,7 +23,7 @@ namespace HBL2
 		// since it gets created at runtime and there is not presence on disk.
 		if (asset->FilePath.empty())
 		{
-			HBL2_CORE_ERROR("Skipping serialization of asset with handle {}, since its memory-only.", assetUUID);
+			HBL2_CORE_WARN("Skipping serialization of asset with handle {}, since its memory-only.", asset->UUID);
 			return true;
 		}
 
@@ -33,36 +32,36 @@ namespace HBL2
         switch (asset->Type)
         {
 		case AssetType::Texture:
-			AssetManager::Instance->GetAsset<Texture>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Texture>(assetHandle);
 			result = SerializeTexture(asset, stream);
 			break;
 		case AssetType::Shader:
-			AssetManager::Instance->GetAsset<Shader>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Shader>(assetHandle);
 			result = SerializeShader(asset, stream);
 			break;
 		case AssetType::Material:
-			AssetManager::Instance->GetAsset<Material>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Material>(assetHandle);
 			result = SerializeMaterial(asset, stream);
 			break;
 		case AssetType::Mesh:
-			AssetManager::Instance->GetAsset<Mesh>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Mesh>(assetHandle);
 			result = SerializeMesh(asset, stream);
 			break;
 		case AssetType::Scene:
-			AssetManager::Instance->GetAsset<Scene>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Scene>(assetHandle);
 			result = SerializeScene(asset, stream);
 			break;
+		case AssetType::Prefab:
+			//AssetManager::Instance->GetAsset<Prefab>(assetHandle);
+			result = SerializePrefab(asset, stream);
+			break;
 		case AssetType::Script:
-			AssetManager::Instance->GetAsset<Script>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Script>(assetHandle);
 			result = SerializeScript(asset, stream);
 			break;
 		case AssetType::Sound:
-			AssetManager::Instance->GetAsset<Sound>(assetHandle.Get());
+			//AssetManager::Instance->GetAsset<Sound>(assetHandle);
 			result = SerializeSound(asset, stream);
-			break;
-		case AssetType::Prefab:
-			AssetManager::Instance->GetAsset<Prefab>(assetHandle.Get());
-			result = SerializePrefab(asset, stream);
 			break;
 		case AssetType::None:
 			result = false;

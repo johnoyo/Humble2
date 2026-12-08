@@ -29,8 +29,10 @@ namespace HBL2
 		// Write asset data + fill in offset + size.
 		for (auto& [assetUUID, assetInfo] : m_Context->Assets)
 		{
+			Handle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
+
 			// Serialize asset.
-			if (!m_Context->Serialize(assetUUID, serializer))
+			if (!m_Context->Serialize(assetHandle, serializer))
 			{
 				HBL2_CORE_ERROR("Failed to serialize asset with handle {}", assetUUID);
 			}
@@ -53,6 +55,7 @@ namespace HBL2
 			serializer.WriteRaw<uint64_t>(assetInfo.PackedSize);
 			serializer.WriteRaw<uint16_t>(assetInfo.Type);
 			serializer.WriteRaw<uint8_t>(assetInfo.BuiltInAssetType);
+			serializer.WriteRaw<bool>(assetInfo.Pinned);
 		}
 
 		progress = progress + 0.1f;
@@ -96,6 +99,7 @@ namespace HBL2
 			stream.ReadRaw<uint64_t>(assetInfo.PackedSize);
 			stream.ReadRaw<uint16_t>(assetInfo.Type);
 			stream.ReadRaw<uint8_t>(assetInfo.BuiltInAssetType);
+			stream.ReadRaw<bool>(assetInfo.Pinned);
 		}
 
 		HBL2_CORE_TRACE("[AssetPack] Deserialized index with {} assets from AssetPack", assetCount);

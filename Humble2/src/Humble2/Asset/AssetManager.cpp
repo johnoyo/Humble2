@@ -30,13 +30,24 @@ namespace HBL2
 	void AssetManager::Clean()
 	{
 		// Drain asset deletion queue.
-		StaticFunction<void(void), 64> fn;
-		while (m_AssetDeleteCallbacks.try_dequeue(fn))
 		{
-			fn();
+			StaticFunction<void(void), 64> fn;
+			while (m_AssetDeleteCallbacks.try_dequeue(fn))
+			{
+				fn();
+			}
 		}
 
 		DeregisterAssets();
+
+		// Drain asset deletion queue again.
+		{
+			StaticFunction<void(void), 64> fn;
+			while (m_AssetDeleteCallbacks.try_dequeue(fn))
+			{
+				fn();
+			}
+		}
 	}
 
 	const AssetManagerSpecification& AssetManager::GetSpec() const

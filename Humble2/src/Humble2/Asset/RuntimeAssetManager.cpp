@@ -100,28 +100,28 @@ namespace HBL2
             switch (assetType)
             {
             case AssetType::Texture:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "texture-asset", .type = AssetType::Texture, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "texture-asset", .type = AssetType::Texture, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::Shader:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "shader-asset", .type = AssetType::Shader, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "shader-asset", .type = AssetType::Shader, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::Material:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "material-asset", .type = AssetType::Material, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "material-asset", .type = AssetType::Material, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::Scene:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "scene-asset", .type = AssetType::Scene, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "scene-asset", .type = AssetType::Scene, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::Mesh:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "mesh-asset", .type = AssetType::Mesh, });
-                break;
-            case AssetType::Script:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "script-asset", .type = AssetType::Script, });
-                break;
-            case AssetType::Sound:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "sound-asset", .type = AssetType::Sound, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "mesh-asset", .type = AssetType::Mesh, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::Prefab:
-                CreateAsset(assetUUID, builtInAssetType, { .debugName = "prefab-asset", .type = AssetType::Prefab, });
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "prefab-asset", .type = AssetType::Prefab, .pin = assetInfo.Pinned, });
+                break;
+            case AssetType::Script:
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "script-asset", .type = AssetType::Script, .pin = assetInfo.Pinned, });
+                break;
+            case AssetType::Sound:
+                CreateAsset(assetUUID, builtInAssetType, { .debugName = "sound-asset", .type = AssetType::Sound, .pin = assetInfo.Pinned, });
                 break;
             case AssetType::None:
                 HBL2_CORE_ERROR("Aborting asset creation, asset type is None.");
