@@ -4,18 +4,18 @@ namespace HBL2
 {
 	ResourceManager* ResourceManager::Instance = nullptr;
 
-	void ResourceManager::InternalInitialize()
+	void ResourceManager::Initialize(const ResourceManagerSpecification& spec)
 	{
-		m_ReimportDependenciesPool.Initialize(m_Spec.ReimportDependencies);
+		m_ReimportDependenciesPool.Initialize(spec.ReimportDependencies);
 		
-		m_MeshPool.Initialize(m_Spec.Meshes);
-		m_MaterialPool.Initialize(m_Spec.Materials);
-		m_ScenePool.Initialize(m_Spec.Scenes);
-		m_ScriptPool.Initialize(m_Spec.Scripts);
-		m_SoundPool.Initialize(m_Spec.Sounds);
-		m_PrefabPool.Initialize(m_Spec.Prefabs);
-		m_AnimationClipPool.Initialize(m_Spec.AnimationClips);
-		m_SkeletonPool.Initialize(m_Spec.Skeletons);
+		m_MeshPool.Initialize(spec.Meshes);
+		m_MaterialPool.Initialize(spec.Materials);
+		m_ScenePool.Initialize(spec.Scenes);
+		m_ScriptPool.Initialize(spec.Scripts);
+		m_SoundPool.Initialize(spec.Sounds);
+		m_PrefabPool.Initialize(spec.Prefabs);
+		m_AnimationClipPool.Initialize(spec.AnimationClips);
+		m_SkeletonPool.Initialize(spec.Skeletons);
 	}
 
 	void ResourceManager::HashCombine(uint64_t& hash, uint64_t value)
@@ -87,7 +87,11 @@ namespace HBL2
 	}
 	void ResourceManager::DeleteMesh(Handle<Mesh> handle)
 	{
-		m_MeshPool.Remove(handle);
+		if (!m_MeshPool.IsAlive(handle))
+		{
+			m_MeshPool.MarkClosed(handle);
+			m_MeshPool.Remove(handle);
+		}
 	}
 	Mesh* ResourceManager::GetMesh(Handle<Mesh> handle) const
 	{
@@ -113,13 +117,18 @@ namespace HBL2
 	}
 	void ResourceManager::DeleteMaterial(Handle<Material> handle)
 	{
-		Material* mat = m_MaterialPool.Get(handle);
-		if (mat != nullptr)
+		if (!m_MaterialPool.IsAlive(handle))
 		{
-			mat->Destroy();
-		}
+			m_MaterialPool.MarkClosed(handle);
 
-		m_MaterialPool.Remove(handle);
+			Material* mat = m_MaterialPool.Get(handle);
+			if (mat != nullptr)
+			{
+				mat->Destroy();
+			}
+
+			m_MaterialPool.Remove(handle);
+		}
 	}
 	Material* ResourceManager::GetMaterial(Handle<Material> handle) const
 	{
@@ -133,7 +142,11 @@ namespace HBL2
 	}
 	void ResourceManager::DeleteScene(Handle<Scene> handle)
 	{
-		m_ScenePool.Remove(handle);
+		if (!m_ScenePool.IsAlive(handle))
+		{
+			m_ScenePool.MarkClosed(handle);
+			m_ScenePool.Remove(handle);
+		}
 	}
 	Scene* ResourceManager::GetScene(Handle<Scene> handle) const
 	{
@@ -147,7 +160,11 @@ namespace HBL2
 	}
 	void ResourceManager::DeleteScript(Handle<Script> handle)
 	{
-		m_ScriptPool.Remove(handle);
+		if (!m_ScriptPool.IsAlive(handle))
+		{
+			m_ScriptPool.MarkClosed(handle);
+			m_ScriptPool.Remove(handle);
+		}
 	}
 	Script* ResourceManager::GetScript(Handle<Script> handle) const
 	{
@@ -161,7 +178,11 @@ namespace HBL2
 	}
 	void ResourceManager::DeleteSound(Handle<Sound> handle)
 	{
-		m_SoundPool.Remove(handle);
+		if (!m_SoundPool.IsAlive(handle))
+		{
+			m_SoundPool.MarkClosed(handle);
+			m_SoundPool.Remove(handle);
+		}
 	}
 	Sound* ResourceManager::GetSound(Handle<Sound> handle) const
 	{
@@ -175,7 +196,11 @@ namespace HBL2
 	}
 	void ResourceManager::DeletePrefab(Handle<Prefab> handle)
 	{
-		m_PrefabPool.Remove(handle);
+		if (!m_PrefabPool.IsAlive(handle))
+		{
+			m_PrefabPool.MarkClosed(handle);
+			m_PrefabPool.Remove(handle);
+		}
 	}
 	Prefab* ResourceManager::GetPrefab(Handle<Prefab> handle) const
 	{
@@ -212,6 +237,148 @@ namespace HBL2
 	Skeleton* ResourceManager::GetSkeleton(Handle<Skeleton> handle) const
 	{
 		return m_SkeletonPool.Get(handle);
+	}
+
+	void ResourceManager::Acquire(uint32_t packedHandle, ResourceType resourceType)
+	{
+		if (resourceType == ResourceType::Mesh)
+		{
+			Handle<Mesh> handle = Handle<Mesh>::UnPack(packedHandle);
+			m_MeshPool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Material)
+		{
+			Handle<Material> handle = Handle<Material>::UnPack(packedHandle);
+			m_MaterialPool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Scene)
+		{
+			Handle<Scene> handle = Handle<Scene>::UnPack(packedHandle);
+			m_ScenePool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Prefab)
+		{
+			Handle<Prefab> handle = Handle<Prefab>::UnPack(packedHandle);
+			m_PrefabPool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Sound)
+		{
+			Handle<Sound> handle = Handle<Sound>::UnPack(packedHandle);
+			m_SoundPool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Script)
+		{
+			Handle<Script> handle = Handle<Script>::UnPack(packedHandle);
+			m_ScriptPool.Acquire(handle);
+		}
+	}
+
+	bool ResourceManager::Release(uint32_t packedHandle, ResourceType resourceType)
+	{
+		if (resourceType == ResourceType::Mesh)
+		{
+			Handle<Mesh> handle = Handle<Mesh>::UnPack(packedHandle);
+
+			if (m_MeshPool.Release(handle))
+			{
+				DeleteMesh(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Material)
+		{
+			Handle<Material> handle = Handle<Material>::UnPack(packedHandle);
+
+			if (m_MaterialPool.Release(handle))
+			{
+				DeleteMaterial(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Scene)
+		{
+			Handle<Scene> handle = Handle<Scene>::UnPack(packedHandle);
+
+			if (m_ScenePool.Release(handle))
+			{
+				DeleteScene(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Prefab)
+		{
+			Handle<Prefab> handle = Handle<Prefab>::UnPack(packedHandle);
+
+			if (m_PrefabPool.Release(handle))
+			{
+				DeletePrefab(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Sound)
+		{
+			Handle<Sound> handle = Handle<Sound>::UnPack(packedHandle);
+
+			if (m_SoundPool.Release(handle))
+			{
+				DeleteSound(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Script)
+		{
+			Handle<Script> handle = Handle<Script>::UnPack(packedHandle);
+
+			if (m_ScriptPool.Release(handle))
+			{
+				DeleteScript(handle);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	bool ResourceManager::IsAlive(uint32_t packedHandle, ResourceType resourceType)
+	{
+		if (resourceType == ResourceType::Mesh)
+		{
+			Handle<Mesh> handle = Handle<Mesh>::UnPack(packedHandle);
+
+			return m_MeshPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Material)
+		{
+			Handle<Material> handle = Handle<Material>::UnPack(packedHandle);
+
+			return m_MaterialPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Scene)
+		{
+			Handle<Scene> handle = Handle<Scene>::UnPack(packedHandle);
+
+			return m_ScenePool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Prefab)
+		{
+			Handle<Prefab> handle = Handle<Prefab>::UnPack(packedHandle);
+
+			return m_PrefabPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Sound)
+		{
+			Handle<Sound> handle = Handle<Sound>::UnPack(packedHandle);
+
+			return m_SoundPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Script)
+		{
+			Handle<Script> handle = Handle<Script>::UnPack(packedHandle);
+
+			return m_ScriptPool.IsAlive(handle);
+		}
+
+		return false;
 	}
 
 	uint64_t ResourceManager::GetBindGroupHash(const BindGroupDescriptor& desc)

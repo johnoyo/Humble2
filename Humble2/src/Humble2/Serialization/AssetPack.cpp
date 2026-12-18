@@ -32,35 +32,35 @@ namespace HBL2
         switch (asset->Type)
         {
 		case AssetType::Texture:
-			//AssetManager::Instance->GetAsset<Texture>(assetHandle);
+			AssetManager::Instance->GetAsset<Texture>(assetHandle);
 			result = SerializeTexture(asset, stream);
 			break;
 		case AssetType::Shader:
-			//AssetManager::Instance->GetAsset<Shader>(assetHandle);
+			AssetManager::Instance->GetAsset<Shader>(assetHandle);
 			result = SerializeShader(asset, stream);
 			break;
 		case AssetType::Material:
-			//AssetManager::Instance->GetAsset<Material>(assetHandle);
+			AssetManager::Instance->GetAsset<Material>(assetHandle);
 			result = SerializeMaterial(asset, stream);
 			break;
 		case AssetType::Mesh:
-			//AssetManager::Instance->GetAsset<Mesh>(assetHandle);
+			AssetManager::Instance->GetAsset<Mesh>(assetHandle);
 			result = SerializeMesh(asset, stream);
 			break;
 		case AssetType::Scene:
-			//AssetManager::Instance->GetAsset<Scene>(assetHandle);
+			AssetManager::Instance->GetAsset<Scene>(assetHandle);
 			result = SerializeScene(asset, stream);
 			break;
 		case AssetType::Prefab:
-			//AssetManager::Instance->GetAsset<Prefab>(assetHandle);
+			AssetManager::Instance->GetAsset<Prefab>(assetHandle);
 			result = SerializePrefab(asset, stream);
 			break;
 		case AssetType::Script:
-			//AssetManager::Instance->GetAsset<Script>(assetHandle);
+			AssetManager::Instance->GetAsset<Script>(assetHandle);
 			result = SerializeScript(asset, stream);
 			break;
 		case AssetType::Sound:
-			//AssetManager::Instance->GetAsset<Sound>(assetHandle);
+			AssetManager::Instance->GetAsset<Sound>(assetHandle);
 			result = SerializeSound(asset, stream);
 			break;
 		case AssetType::None:

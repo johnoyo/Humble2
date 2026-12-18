@@ -41,7 +41,7 @@ namespace HBL2
 		void CopyBufferToTexture(VulkanRenderer* renderer, VkBuffer stagingBuffer);
 		void CopyTextureToBuffer(VulkanRenderer* renderer, VkBuffer stagingBuffer);
 
-		friend class Pool<VulkanTexture, Texture>; // This is required for a hack to create the swapchain images in the VulkanRenderer
+		friend class RefCountedPool<VulkanTexture, Texture>; // This is required for a hack to create the swapchain images in the VulkanRenderer
 		VulkanTexture(const VulkanTexture&& other) noexcept;
         
 	private:

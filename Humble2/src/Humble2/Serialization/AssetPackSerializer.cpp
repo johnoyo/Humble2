@@ -29,10 +29,10 @@ namespace HBL2
 		// Write asset data + fill in offset + size.
 		for (auto& [assetUUID, assetInfo] : m_Context->Assets)
 		{
-			Handle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
+			RefHandle<Asset> assetHandle = AssetManager::Instance->GetHandleFromUUID(assetUUID);
 
 			// Serialize asset.
-			if (!m_Context->Serialize(assetHandle, serializer))
+			if (!m_Context->Serialize(assetHandle.Get(), serializer))
 			{
 				HBL2_CORE_ERROR("Failed to serialize asset with handle {}", assetUUID);
 			}

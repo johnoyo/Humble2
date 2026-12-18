@@ -8,8 +8,34 @@ namespace HBL2
 {
 	AssetManager* AssetManager::Instance = nullptr;
 
+	static ResourceType GetResourceType(AssetType assetType)
+	{
+		switch (assetType)
+		{
+		case AssetType::Texture:
+			return ResourceType::Texture;
+		case AssetType::Shader:
+			return ResourceType::Shader;
+		case AssetType::Material:
+			return ResourceType::Material;
+		case AssetType::Mesh:
+			return ResourceType::Mesh;
+		case AssetType::Scene:
+			return ResourceType::Scene;
+		case AssetType::Prefab:
+			return ResourceType::Prefab;
+		case AssetType::Script:
+			return ResourceType::Script;
+		case AssetType::Sound:
+			return ResourceType::Sound;
+		}
+
+		return ResourceType::None;
+	}
+
 	void AssetManager::Dispatch()
 	{
+		// Drain main thread callbacks from async asset loading.
 		{
 			StaticFunction<void(void), 128> fn;
 			while (m_MainThreadCallbacks.try_dequeue(fn))
@@ -18,6 +44,7 @@ namespace HBL2
 			}
 		}
 
+		// Drain asset deletion queue.
 		{
 			StaticFunction<void(void), 64> fn;
 			while (m_AssetDeleteCallbacks.try_dequeue(fn))
@@ -96,7 +123,7 @@ namespace HBL2
 
 		if (asset->Pinned)
 		{
-			m_AssetPool.Acquire(handle);
+			Acquire(handle);
 		}
 
 		return handle;
@@ -119,7 +146,7 @@ namespace HBL2
 			return;
 		}
 
-		if (!m_AssetPool.IsAlive(handle))
+		if (!ResourceManager::Instance->IsAlive(asset->Indentifier, GetResourceType(asset->Type)))
 		{
 			m_AssetDeleteCallbacks.enqueue(StaticFunction<void(void), 64>([this, handle]()
 			{
@@ -139,16 +166,13 @@ namespace HBL2
 
 		if (asset->Pinned)
 		{
-			if (m_AssetPool.Release(handle))
-			{
-				UnloadAsset(handle);
-			}
+			Release(handle);
 			asset->Pinned = false;
 
 			return;
 		}
 
-		if (!m_AssetPool.IsAlive(handle))
+		if (!ResourceManager::Instance->IsAlive(asset->Indentifier, GetResourceType(asset->Type)))
 		{
 			UnloadAsset(handle);
 		}
@@ -159,23 +183,32 @@ namespace HBL2
 		return m_AssetPool.Get(handle);
 	}
 
-	void AssetManager::Acquire(Handle<Asset> handle)
+	void AssetManager::Acquire(Handle<Asset> handle) const
 	{
-		m_AssetPool.Acquire(handle);
+		Asset* asset = GetAssetMetadata(handle);
+
+		if (asset == nullptr)
+		{
+			return;
+		}
+
+		ResourceManager::Instance->Acquire(asset->Indentifier, GetResourceType(asset->Type));
 	}
 
 	void AssetManager::Release(Handle<Asset> handle)
 	{
-		if (m_AssetPool.Release(handle))
+		Asset* asset = GetAssetMetadata(handle);
+
+		if (asset == nullptr)
+		{
+			return;
+		}
+
+		if (ResourceManager::Instance->Release(asset->Indentifier, GetResourceType(asset->Type)))
 		{
 			m_AssetDeleteCallbacks.enqueue(StaticFunction<void(void), 64>([this, handle]()
 			{
 				UnloadAsset(handle);
-                
-                // Unloading an asset does not remove the asset from the pool.
-                // So when we want to load the asset again, we will not be able to aquire a new ref
-                // and it will cause a dangling reference, so we reopen the slot.
-                m_AssetPool.Reopen(handle);
 			}));
 		}
 	}
@@ -195,7 +228,7 @@ namespace HBL2
 		}
 
 		asset->Pinned = true;
-		m_AssetPool.Acquire(handle);
+		Acquire(handle);
 	}
 
 	void AssetManager::UnpinAsset(Handle<Asset> handle)
@@ -213,7 +246,7 @@ namespace HBL2
 		}
 
 		asset->Pinned = false;
-		m_AssetPool.Release(handle);
+		Release(handle);
 	}
 
 	void AssetManager::WaitForAsyncJobs(JobContext* customJobCtx)

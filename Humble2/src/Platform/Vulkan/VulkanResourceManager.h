@@ -91,12 +91,13 @@ namespace HBL2
 		VulkanRenderPassLayout* GetRenderPassLayout(Handle<RenderPassLayout> handle) const;
 
 		virtual void Acquire(uint32_t packedHandle, ResourceType resourceType) override;
-		virtual void Release(uint32_t packedHandle, ResourceType resourceType) override;
+		virtual bool Release(uint32_t packedHandle, ResourceType resourceType) override;
+		virtual bool IsAlive(uint32_t packedHandle, ResourceType resourceType) override;
 
 	private:
-		Pool<VulkanTexture, Texture> m_TexturePool;
+		RefCountedPool<VulkanTexture, Texture> m_TexturePool;
 		RefCountedSplitPool<VulkanBufferHot, VulkanBufferCold, Buffer> m_BufferSplitPool;
-		SplitPool<VulkanShaderHot, VulkanShaderCold, Shader> m_ShaderSplitPool;
+		RefCountedSplitPool<VulkanShaderHot, VulkanShaderCold, Shader> m_ShaderSplitPool;
 		RefCountedSplitPool<VulkanBindGroupHot, VulkanBindGroupCold, BindGroup> m_BindGroupSplitPool;
 		RefCountedPool<VulkanBindGroupLayout, BindGroupLayout> m_BindGroupLayoutPool;
 		Pool<VulkanRenderPass, RenderPass> m_RenderPassPool;

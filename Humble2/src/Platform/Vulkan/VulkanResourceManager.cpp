@@ -6,7 +6,7 @@ namespace HBL2
 	{
 		m_Spec = spec;
 
-		InternalInitialize();
+		ResourceManager::Initialize(m_Spec);
 
 		m_TexturePool.Initialize(m_Spec.Textures);
 		m_BufferSplitPool.Initialize(m_Spec.Buffers);
@@ -69,15 +69,20 @@ namespace HBL2
 	}
 	void VulkanResourceManager::DeleteTexture(Handle<Texture> handle)
 	{
-		m_DeletionQueue.Push(Renderer::Instance->GetFrameNumber(), [=, this]()
+		if (!m_TexturePool.IsAlive(handle))
 		{
-			VulkanTexture* texture = GetTexture(handle);
-			if (texture != nullptr)
+			m_TexturePool.MarkClosed(handle);
+
+			m_DeletionQueue.Push(Renderer::Instance->GetFrameNumber(), [=, this]()
 			{
-				texture->Destroy();
-				m_TexturePool.Remove(handle);
-			}
-		});
+				VulkanTexture* texture = GetTexture(handle);
+				if (texture != nullptr)
+				{
+					texture->Destroy();
+					m_TexturePool.Remove(handle);
+				}
+			});
+		}
 	}
 	void VulkanResourceManager::UpdateTexture(Handle<Texture> handle, const Span<const std::byte>& bytes)
 	{
@@ -259,15 +264,20 @@ namespace HBL2
 	}
 	void VulkanResourceManager::DeleteShader(Handle<Shader> handle)
 	{
-		m_DeletionQueue.Push(Renderer::Instance->GetFrameNumber(), [=, this]()
+		if (!m_ShaderSplitPool.IsAlive(handle))
 		{
-			VulkanShader shader = GetShader(handle);
-			if (shader.IsValid())
+			m_ShaderSplitPool.MarkClosed(handle);
+
+			m_DeletionQueue.Push(Renderer::Instance->GetFrameNumber(), [=, this]()
 			{
-				shader.Destroy();
-				m_ShaderSplitPool.Remove(handle);
-			}
-		});
+				VulkanShader shader = GetShader(handle);
+				if (shader.IsValid())
+				{
+					shader.Destroy();
+					m_ShaderSplitPool.Remove(handle);
+				}
+			});
+		}
 	}
 	uint64_t VulkanResourceManager::GetOrAddShaderVariant(Handle<Shader> handle, const ShaderDescriptor::RenderPipeline::PackedVariant& variantDesc)
 	{
@@ -517,8 +527,20 @@ namespace HBL2
 			Handle<Buffer> handle = Handle<Buffer>::UnPack(packedHandle);
 			m_BufferSplitPool.Acquire(handle);
 		}
+		else if (resourceType == ResourceType::Shader)
+		{
+			Handle<Shader> handle = Handle<Shader>::UnPack(packedHandle);
+			m_ShaderSplitPool.Acquire(handle);
+		}
+		else if (resourceType == ResourceType::Texture)
+		{
+			Handle<Texture> handle = Handle<Texture>::UnPack(packedHandle);
+			m_TexturePool.Acquire(handle);
+		}
+
+		ResourceManager::Acquire(packedHandle, resourceType);
 	}
-	void VulkanResourceManager::Release(uint32_t packedHandle, ResourceType resourceType)
+	bool VulkanResourceManager::Release(uint32_t packedHandle, ResourceType resourceType)
 	{
 		if (resourceType == ResourceType::BindGroup)
 		{
@@ -527,6 +549,7 @@ namespace HBL2
 			if (m_BindGroupSplitPool.Release(handle))
 			{
 				DeleteBindGroup(handle);
+				return true;
 			}
 		}
 		else if (resourceType == ResourceType::BindGroupLayout)
@@ -536,6 +559,7 @@ namespace HBL2
 			if (m_BindGroupLayoutPool.Release(handle))
 			{
 				DeleteBindGroupLayout(handle);
+				return true;
 			}
 		}
 		else if (resourceType == ResourceType::Buffer)
@@ -545,8 +569,66 @@ namespace HBL2
 			if (m_BufferSplitPool.Release(handle))
 			{
 				DeleteBuffer(handle);
+				return true;
 			}
 		}
+		else if (resourceType == ResourceType::Shader)
+		{
+			Handle<Shader> handle = Handle<Shader>::UnPack(packedHandle);
+
+			if (m_ShaderSplitPool.Release(handle))
+			{
+				DeleteShader(handle);
+				return true;
+			}
+		}
+		else if (resourceType == ResourceType::Texture)
+		{
+			Handle<Texture> handle = Handle<Texture>::UnPack(packedHandle);
+
+			if (m_TexturePool.Release(handle))
+			{
+				DeleteTexture(handle);
+				return true;
+			}
+		}
+
+		return ResourceManager::Release(packedHandle, resourceType);
+	}
+	bool VulkanResourceManager::IsAlive(uint32_t packedHandle, ResourceType resourceType)
+	{
+		if (resourceType == ResourceType::BindGroup)
+		{
+			Handle<BindGroup> handle = Handle<BindGroup>::UnPack(packedHandle);
+
+			return m_BindGroupSplitPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::BindGroupLayout)
+		{
+			Handle<BindGroupLayout> handle = Handle<BindGroupLayout>::UnPack(packedHandle);
+
+			return m_BindGroupLayoutPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Buffer)
+		{
+			Handle<Buffer> handle = Handle<Buffer>::UnPack(packedHandle);
+
+			return m_BufferSplitPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Shader)
+		{
+			Handle<Shader> handle = Handle<Shader>::UnPack(packedHandle);
+
+			return m_ShaderSplitPool.IsAlive(handle);
+		}
+		else if (resourceType == ResourceType::Texture)
+		{
+			Handle<Texture> handle = Handle<Texture>::UnPack(packedHandle);
+
+			return m_TexturePool.IsAlive(handle);
+		}
+
+		return ResourceManager::IsAlive(packedHandle, resourceType);
 	}
 }
 

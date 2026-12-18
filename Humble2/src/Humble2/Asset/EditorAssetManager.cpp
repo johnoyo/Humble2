@@ -140,7 +140,7 @@ namespace HBL2
 			asset->Loaded = (asset->Indentifier != 0);
 			return asset->Indentifier;
         case AssetType::None:
-            return 0;
+			return 0;
 		}
 
 		return 0;
@@ -186,7 +186,7 @@ namespace HBL2
 		return 0;
 	}
 
-    void EditorAssetManager::UnloadAsset(Handle<Asset> handle)
+	void EditorAssetManager::UnloadAsset(Handle<Asset> handle)
     {
         Asset* asset = GetAssetMetadata(handle);
 
@@ -481,7 +481,7 @@ namespace HBL2
 
 		if (asset->Pinned)
 		{
-			m_AssetPool.Acquire(handle);
+			Acquire(handle);
 		}
 
 		return handle;

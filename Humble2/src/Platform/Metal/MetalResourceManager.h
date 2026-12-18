@@ -91,7 +91,8 @@ namespace HBL2
         MetalRenderPassLayout* GetRenderPassLayout(Handle<RenderPassLayout> handle) const;
 
         virtual void Acquire(uint32_t packedHandle, ResourceType resourceType) override;
-        virtual void Release(uint32_t packedHandle, ResourceType resourceType) override;
+        virtual bool Release(uint32_t packedHandle, ResourceType resourceType) override;
+        virtual bool IsAlive(uint32_t packedHandle, ResourceType resourceType) override;
 
     private:
         Pool<MetalTexture, Texture> m_TexturePool;

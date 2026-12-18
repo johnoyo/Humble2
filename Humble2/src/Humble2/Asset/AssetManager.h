@@ -3,7 +3,7 @@
 #include "Asset.h"
 #include "Resources/Handle.h"
 #include "Resources/RefHandle.h"
-#include "Resources/RefCountedPool.h"
+#include "Resources/Pool.h"
 
 #include "Renderer/Device.h"
 
@@ -128,7 +128,7 @@ namespace HBL2
 		void DeleteAssetImmediate(Handle<Asset> handle);
 		Asset* GetAssetMetadata(Handle<Asset> handle) const;
 
-		void Acquire(Handle<Asset> handle);
+		void Acquire(Handle<Asset> handle) const;
 		void Release(Handle<Asset> handle);
 		void PinAsset(Handle<Asset> handle);
 		void UnpinAsset(Handle<Asset> handle);
@@ -286,7 +286,7 @@ namespace HBL2
 
 		AssetManagerSpecification m_Spec;
 
-		RefCountedPool<Asset, Asset> m_AssetPool;
+		Pool<Asset, Asset> m_AssetPool;
 
 		PoolReservation* m_Reservation = nullptr;
 		Arena m_PoolArena;

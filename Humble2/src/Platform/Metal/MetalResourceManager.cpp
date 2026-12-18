@@ -8,7 +8,7 @@ namespace HBL2
     {
         m_Spec = spec;
 
-        InternalInitialize();
+        ResourceManager::Initialize(m_Spec);
 
         m_TexturePool.Initialize(m_Spec.Textures);
         m_BufferSplitPool.Initialize(m_Spec.Buffers);
@@ -509,6 +509,7 @@ namespace HBL2
             if (m_BindGroupSplitPool.Release(handle))
             {
                 DeleteBindGroup(handle);
+                return true;
             }
         }
         else if (resourceType == ResourceType::BindGroupLayout)
@@ -518,6 +519,7 @@ namespace HBL2
             if (m_BindGroupLayoutPool.Release(handle))
             {
                 DeleteBindGroupLayout(handle);
+                return true;
             }
         }
         else if (resourceType == ResourceType::Buffer)
@@ -527,8 +529,34 @@ namespace HBL2
             if (m_BufferSplitPool.Release(handle))
             {
                 DeleteBuffer(handle);
+                return true;
             }
         }
+
+        return false;
+    }
+    bool MetalResourceManager::IsAlive(uint32_t packedHandle, ResourceType resourceType)
+    {
+        if (resourceType == ResourceType::BindGroup)
+        {
+            Handle<BindGroup> handle = Handle<BindGroup>::UnPack(packedHandle);
+
+            return m_BindGroupSplitPool.IsAlive(handle);
+        }
+        else if (resourceType == ResourceType::BindGroupLayout)
+        {
+            Handle<BindGroupLayout> handle = Handle<BindGroupLayout>::UnPack(packedHandle);
+
+            return m_BindGroupLayoutPool.IsAlive(handle);
+        }
+        else if (resourceType == ResourceType::Buffer)
+        {
+            Handle<Buffer> handle = Handle<Buffer>::UnPack(packedHandle);
+
+            return m_BufferSplitPool.IsAlive(handle);
+        }
+
+        return true;
     }
 }
 

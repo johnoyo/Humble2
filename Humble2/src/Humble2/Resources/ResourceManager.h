@@ -3,6 +3,7 @@
 #include "Handle.h"
 #include "RefHandle.h"
 #include "Pool.h"
+#include "RefCountedPool.h"
 #include "Types.h"
 #include "TypeDescriptors.h"
 #include "ResourceDeletionQueue.h"
@@ -119,7 +120,7 @@ namespace HBL2
 		void Flush(uint64_t currentFrame);
 		void FlushAll();
 
-		virtual void Initialize(const ResourceManagerSpecification& spec) = 0;
+		virtual void Initialize(const ResourceManagerSpecification& spec);
 		virtual const ResourceManagerSpecification GetUsageStats() = 0;
 		virtual void Clean() = 0;
 				
@@ -222,24 +223,24 @@ namespace HBL2
 		void DeleteSkeleton(Handle<Skeleton> handle);
 		Skeleton* GetSkeleton(Handle<Skeleton> handle) const;
 
-		virtual void Acquire(uint32_t packedHandle, ResourceType resourceType) = 0;
-		virtual void Release(uint32_t packedHandle, ResourceType resourceType) = 0;
+		virtual void Acquire(uint32_t packedHandle, ResourceType resourceType);
+		virtual bool Release(uint32_t packedHandle, ResourceType resourceType);
+		virtual bool IsAlive(uint32_t packedHandle, ResourceType resourceType);
 
 		Handle<Texture> WhiteTexture;
 
 	protected:
-		void InternalInitialize();
 		void HashCombine(uint64_t& hash, uint64_t value);
 
 		ResourceDeletionQueue m_DeletionQueue;
 		ResourceManagerSpecification m_Spec;
 
-		Pool<Mesh, Mesh> m_MeshPool;
-		Pool<Material, Material> m_MaterialPool;
-		Pool<Scene, Scene> m_ScenePool;
-		Pool<Script, Script> m_ScriptPool;
-		Pool<Sound, Sound> m_SoundPool;
-		Pool<Prefab, Prefab> m_PrefabPool;
+		RefCountedPool<Mesh, Mesh> m_MeshPool;
+		RefCountedPool<Material, Material> m_MaterialPool;
+		RefCountedPool<Scene, Scene> m_ScenePool;
+		RefCountedPool<Script, Script> m_ScriptPool;
+		RefCountedPool<Sound, Sound> m_SoundPool;
+		RefCountedPool<Prefab, Prefab> m_PrefabPool;
 		Pool<AnimationClip, AnimationClip> m_AnimationClipPool;
 		Pool<Skeleton, Skeleton> m_SkeletonPool;
 
