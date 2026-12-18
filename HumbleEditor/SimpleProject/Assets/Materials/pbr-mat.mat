@@ -1,0 +1,33 @@
+Material:
+  Shader: 4278006028253814272
+  BindGroup:
+    u_AlbedoMap: 8607218777750123520
+    u_NormalMap: 15689846961182789632
+    u_MetallicMap: 10638300096263510016
+    u_RoughnessMap: 7331984700707275776
+    u_Material:
+      Color: [1, 1, 1, 1]
+      Roughness: 1
+      Metalicness: 1
+  RasterState:
+    Topology: 3
+    PolygonMode: 0
+    CullMode: 2
+    FrontFace: 0
+  BlendState:
+    Enabled: false
+    ColorOutputEnabled: true
+  DepthState:
+    Enabled: true
+    WriteEnabled: false
+    StencilEnabled: true
+    DepthTest: 1
+  ShaderConstantsState:
+    ShaderConstantBool0: false
+    ShaderConstantBool1: false
+    ShaderConstantBool2: false
+    ShaderConstantBool3: false
+    ShaderConstantBool4: false
+    ShaderConstantBool5: false
+    ShaderConstantBool6: false
+    ShaderConstantBool7: false

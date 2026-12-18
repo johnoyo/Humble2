@@ -1,0 +1,183 @@
+Scene: EmptyScene
+Entities:
+  - Entity: 1
+    Component::Tag:
+      Tag: Camera
+    Component::ID:
+      ID: 11505053439355484160
+    Component::Transform:
+      Translation: [0, 15, 50]
+      Rotation: [-15, 0, 0]
+      Scale: [1, 1, 1]
+      Static: false
+    Component::Link:
+      Parent: 0
+      Children:
+        []
+    Component::Camera:
+      Enabled: true
+      Primary: true
+      Far: 1000
+      Near: 0.100000001
+      FOV: 30
+      Aspect Ratio: 1.24538255
+      Exposure: 1
+      Gamma: 2.20000005
+      Zoom Level: 300
+      Type: 0
+  - Entity: 2
+    Component::Tag:
+      Tag: Sun
+    Component::ID:
+      ID: 42346708574527024
+    Component::Transform:
+      Translation: [0, 14.7022257, 11.3733845]
+      Rotation: [19.9277687, -0, 0]
+      Scale: [1, 0.999999285, 0.999999285]
+      Static: false
+    Component::Link:
+      Parent: 0
+      Children:
+        []
+    Component::Light:
+      Enabled: true
+      CastsShadows: true
+      FollowMainCamera: false
+      Intensity: 1.20000005
+      Color: [1, 1, 1]
+      Type: 0
+      Distance: 50
+      InnerCutOff: 12.5
+      OuterCutOff: 17.5
+      ConstantBias: 0.00200000009
+      SlopeBias: 0
+      NormalOffsetScale: 0
+      FieldOfView: 60
+  - Entity: 3
+    Component::Tag:
+      Tag: Cube
+    Component::ID:
+      ID: 3574349246935597056
+    Component::Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, -0, 0]
+      Scale: [13.1406164, 1, 13.9020243]
+      Static: false
+    Component::Link:
+      Parent: 0
+      Children:
+        []
+    Component::StaticMesh:
+      Enabled: true
+      Material: 7648240370554952727
+      Mesh:
+        UUID: 12185676794561251927
+        MeshIndex: 0
+        SubMeshIndex: 0
+  - Entity: 4
+    Component::Tag:
+      Tag: Sky
+    Component::ID:
+      ID: 2289274750639243776
+    Component::Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+      Static: false
+    Component::Link:
+      Parent: 0
+      Children:
+        []
+    Component::SkyLight:
+      Enabled: true
+      EquirectangularMap: 6659490046439296000
+  - Entity: 5
+    Component::Tag:
+      Tag: Sphere
+    Component::ID:
+      ID: 862729118352315136
+    Component::Transform:
+      Translation: [0, 5, 0]
+      Rotation: [0, 0, 0]
+      Scale: [5, 5, 5]
+      Static: false
+    Component::Link:
+      Parent: 0
+      Children:
+        []
+    Component::StaticMesh:
+      Enabled: true
+      Material: 16559781663202236416
+      Mesh:
+        UUID: 17024591911543769407
+        MeshIndex: 0
+        SubMeshIndex: 0
+  - Entity: 6
+    Component::Tag:
+      Tag: PrefabTest(Clone)
+    Component::ID:
+      ID: 2295385563938010880
+    Component::Transform:
+      Translation: [0, 0, 0]
+      Rotation: [0, 0, 0]
+      Scale: [1, 1, 1]
+      Static: false
+    Component::PrefabInstance:
+      Id: 3144201469580206080
+      Version: 1
+      Override: true
+    Component::PrefabEntity:
+      EntityId: 10207199205205948416
+    Component::Link:
+      Parent: 0
+      Children:
+        - 16166105238883375104
+        - 15903430811371249664
+  - Entity: 7
+    Component::Tag:
+      Tag: Torus
+    Component::ID:
+      ID: 16166105238883375104
+    Component::Transform:
+      Translation: [7.11534691, 9.47270203, -0.97144258]
+      Rotation: [63.1298218, -0, 0]
+      Scale: [3.33270001, 3.33270025, 3.33270025]
+      Static: false
+    Component::PrefabEntity:
+      EntityId: 5886379525955741696
+    Component::Link:
+      Parent: 2295385563938010880
+      Children:
+        []
+    Component::StaticMesh:
+      Enabled: true
+      Material: 7648240370554952727
+      Mesh:
+        UUID: 6460534838780001801
+        MeshIndex: 0
+        SubMeshIndex: 0
+  - Entity: 8
+    Component::Tag:
+      Tag: Sprite
+    Component::ID:
+      ID: 15903430811371249664
+    Component::Transform:
+      Translation: [-6.13919735, 6.65866232, 0]
+      Rotation: [0, -0, 0]
+      Scale: [3, 3, 1]
+      Static: false
+    Component::PrefabEntity:
+      EntityId: 18265367891889946624
+    Component::Link:
+      Parent: 2295385563938010880
+      Children:
+        []
+    Component::Sprite:
+      Enabled: true
+      Material: 1468601051210103437
+User Systems:
+  []
+User Components:
+  []
+User Helper Scripts:
+  []

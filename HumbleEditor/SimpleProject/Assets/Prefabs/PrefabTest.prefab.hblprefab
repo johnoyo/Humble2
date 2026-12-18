@@ -1,0 +1,6 @@
+Prefab:
+  UUID: 3144201469580206080
+  BaseEntityUUID: 11511179022175449088
+  Version: 1
+  MaxEntities: 4096
+  MaxComponents: 32

@@ -1,0 +1,20 @@
+Texture:
+  UUID: 6659490046439296000
+  Flip: true
+  Compression:
+    Windows:
+      Method: 1
+      Format: 4194304
+      Quality: 2
+    MacOS:
+      Method: 0
+      Format: 8388608
+      Quality: 2
+    Linux:
+      Method: 0
+      Format: 2097152
+      Quality: 2
+    Web:
+      Method: 0
+      Format: 2097152
+      Quality: 2

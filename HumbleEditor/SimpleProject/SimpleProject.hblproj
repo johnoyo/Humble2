@@ -1,0 +1,67 @@
+Project:
+  Name: SimpleProject
+  StartingScene: Scenes\EmptyScene.humble
+  AssetDirectory: Assets
+  ScriptDirectory: Assets\Scripts
+  Renderer:
+    Type: 0
+    Script: 14829735431805717965
+    Editor API: 1
+    Runtime API: 1
+    Max Lights: 256
+  Physics2D:
+    Gravity Force: [0, -9.81000042]
+    Enable Debug Draw: false
+    Implementation: 1
+  Physics3D:
+    Max Scratch Memory (MB): 50
+    Gravity Force: [0, -9.81000042, 0]
+    Max Bodies: 65536
+    Max Body Pairs: 65536
+    Max Contact Constraints: 10240
+    Enable Debug Draw: false
+    Show Colliders: false
+    Show Bounding Boxes: false
+    Implementation: 1
+  Sound:
+    Implementation: 1
+  Editor:
+    Multiple Viewports: true
+    Camera Near: 0.100000001
+    Camera Far: 1000
+    Camera Fov: 30
+    Camera Aspect Ratio: 1.778
+    Camera Exposure: 1
+    Camera Gamma: 2.20000005
+    Camera Zoom Level: 300
+    Camera Translation: [0, 0, 0]
+    Camera Rotation: [0, 0, 0]
+    Camera Movement Speed: 24
+    Camera Mouse Sensitivity: 0.100000001
+    Camera Pan Speed: 0.25
+    Camera Zoom Speed: 1
+    Camera Scroll Zoom Speed: 10
+  Advanced:
+    Max App Memory (MB): 500
+    Max Main Thread Frame Arena Memory (MB): 32
+    Max Render Thread Frame Arena Memory (MB): 8
+    Max Worker Memory (MB): 2
+    Max UniformBuffer Memory (MB): 32
+    Max Event Types: 256
+    Max Listeners Per Event Type: 1024
+    Resource Manager:
+      Textures Pool Size: 128
+      Shaders Pool Size: 64
+      Buffers Pool Size: 512
+      BindGroups Pool Size: 128
+      BindGroupLayouts Pool Size: 32
+      RenderPass Pool Size: 64
+      RenderPassLayouts Pool Size: 32
+      Meshes Pool Size: 256
+      Materials Pool Size: 64
+      Scenes Pool Size: 16
+      Scripts Pool Size: 32
+      Sounds Pool Size: 32
+      Prefabs Pool Size: 64
+    Asset Manager:
+      Assets Pool Size: 1024

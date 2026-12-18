@@ -1,0 +1,67 @@
+Prefab:
+  - Entities:
+      - Entity: 8
+        Component::Tag:
+          Tag: PrefabTest
+        Component::ID:
+          ID: 11511179022175449088
+        Component::Transform:
+          Translation: [0, 0, 0]
+          Rotation: [0, 0, 0]
+          Scale: [1, 1, 1]
+          Static: false
+        Component::PrefabInstance:
+          Id: 3144201469580206080
+          Version: 1
+          Override: true
+        Component::PrefabEntity:
+          EntityId: 10207199205205948416
+        Component::Link:
+          Parent: 0
+          Children:
+            - 14970589706175346688
+            - 15305962442170660864
+      - Entity: 7
+        Component::Tag:
+          Tag: Torus
+        Component::ID:
+          ID: 14970589706175346688
+        Component::Transform:
+          Translation: [7.11534691, 9.47270203, -0.97144258]
+          Rotation: [63.1298218, -0, 0]
+          Scale: [3.33270001, 3.33270025, 3.33270025]
+          Static: false
+        Component::PrefabEntity:
+          EntityId: 5886379525955741696
+        Component::Link:
+          Parent: 11511179022175449088
+          Children:
+            []
+        Component::StaticMesh:
+          Enabled: true
+          Material: 7648240370554952727
+          Mesh:
+            UUID: 6460534838780001801
+            MeshIndex: 0
+            SubMeshIndex: 0
+      - Entity: 6
+        Component::Tag:
+          Tag: Sprite
+        Component::ID:
+          ID: 15305962442170660864
+        Component::Transform:
+          Translation: [-6.13919735, 6.65866232, 0]
+          Rotation: [0, -0, 0]
+          Scale: [3, 3, 1]
+          Static: false
+        Component::PrefabEntity:
+          EntityId: 18265367891889946624
+        Component::Link:
+          Parent: 11511179022175449088
+          Children:
+            []
+        Component::Sprite:
+          Enabled: true
+          Material: 1468601051210103437
+    User Components:
+      []
