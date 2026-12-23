@@ -107,6 +107,7 @@ namespace HBL2
 				ByteSpan VertexShaderCode;
 				ByteSpan FragmentShaderCode;
 				ByteSpan ComputeShaderCode;
+                glm::u16vec3 ThreadsPerThreadGroup;
 			};
 
 			struct FileHeader

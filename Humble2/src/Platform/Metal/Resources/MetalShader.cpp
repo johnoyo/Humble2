@@ -149,6 +149,8 @@ namespace HBL2
         {
             p = CreatePipeline(config);
             
+            config.shaderHotData->Pso = p;
+            
             // Depth state.
             MTL::DepthStencilDescriptor* depthStencilDesc = MTL::DepthStencilDescriptor::alloc()->init();
             depthStencilDesc->setDepthCompareFunction(config.variantDesc.depthEnabled ? MtlUtils::CompareToMTLCompareFunction((Compare)config.variantDesc.depthCompare) : MTL::CompareFunctionAlways);
@@ -161,6 +163,8 @@ namespace HBL2
         else
         {
             p = CreateComputePipeline(config);
+            
+            config.shaderHotData->Pso = p;
         }
 
         // Check if we exceeded max variant count.
@@ -415,7 +419,7 @@ namespace HBL2
         
         Hot->ShaderBindGroup = desc.shaderBindGroup;
         
-        if (desc.type == ShaderType::COMPUTE)
+        if (desc.type == ShaderKind::COMPUTE)
         {
             Hot->ThreadsPerThreadgroup = desc.threadsPerThreadGroup;
         }
@@ -491,7 +495,7 @@ namespace HBL2
         MTL::Function* fragmentFn = nullptr;
         MTL::Function* computeFn = nullptr;
         
-        if (desc.type == ShaderType::RASTERIZATION)
+        if (desc.type == ShaderKind::RASTERIZATION)
         {
             // Vertex shader module.
             MTL::Library* vertexLibrary;

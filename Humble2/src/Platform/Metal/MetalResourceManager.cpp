@@ -78,7 +78,11 @@ namespace HBL2
     }
     void MetalResourceManager::CopyTextureToHostBuffer(Handle<Texture> handle, ByteSpan& outBuffer)
     {
-
+        MetalTexture* texture = GetTexture(handle);
+        if (texture != nullptr)
+        {
+            texture->CopyToHostBuffer(outBuffer);
+        }
     }
     void MetalResourceManager::ChangeTextureView(Handle<Texture> handle, const TextureViewDescriptor&& desc)
     {
@@ -143,15 +147,14 @@ namespace HBL2
     }
     bool MetalResourceManager::GetBufferData(Handle<Buffer> handle, ByteSpan& outBufferBytes, uint64_t offset)
     {
-        MetalBufferHot* metalBuffer = GetBufferHot(handle);
+        MetalBuffer buffer = GetBuffer(handle);
 
-        if (metalBuffer == nullptr)
+        if (!buffer.IsValid())
         {
             return false;
         }
 
-        memcpy((void*)((char*)metalBuffer->Buffer->contents() + offset), (void*)outBufferBytes.data(), outBufferBytes.size());
-        return true;
+        return buffer.ReadBack(outBufferBytes, offset);
     }
     uint32_t MetalResourceManager::GetBufferByteSize(Handle<Buffer> handle)
     {

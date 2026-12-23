@@ -457,7 +457,7 @@ namespace HBL2
                 stream.ReadBytes(bufferBytes);
 
                 bufferEntries[i].buffer.initialData = bufferBytes.data();
-                bufferEntries[i].buffer.byteSize = bufferBytes.size();
+                bufferEntries[i].buffer.byteSize = (uint32_t)bufferBytes.size();
             }
 
             // Populate actual texture entries that will be used to create the bind group.
@@ -506,7 +506,7 @@ namespace HBL2
         }        
 
         // Retrieve shader specialization constants per variant.
-        StaticDArray<Span<const ShaderConstant>, 16> specializationConstantsPerVariant;
+        StaticDArray<Span<const ShaderConstant>, 16> specConstantsPerVariant;
         {
             uint32_t specializationConstantsPerVariantCount = 0;
             stream.ReadRaw<uint32_t>(specializationConstantsPerVariantCount);
@@ -523,7 +523,7 @@ namespace HBL2
 
             for (const auto& constants : shaderAssetPackFormat.Data.SpecializationConstantsPerVariant)
             {
-                specializationConstantsPerVariant.push_back(Span<const ShaderConstant>(constants.data(), constants.size()));
+                specConstantsPerVariant.push_back(Span<const ShaderConstant>(constants.data(), constants.size()));
             }
         }       
 
@@ -571,16 +571,19 @@ namespace HBL2
                     bindGroupLayouts[0],
                 };
             }
+            
+            auto& vertexShaderCode = shaderAssetPackFormat.Data.VertexShaderCode;
+            auto& fragmentShaderCode = shaderAssetPackFormat.Data.FragmentShaderCode;
 
             shader = ResourceManager::Instance->CreateShader({
                 .debugName = "runtime-shader",
-                .VS {.code = { (uint8_t*)shaderAssetPackFormat.Data.VertexShaderCode.data(), shaderAssetPackFormat.Data.VertexShaderCode.size() }, .entryPoint = "mainVS" },
-                .FS {.code = { (uint8_t*)shaderAssetPackFormat.Data.FragmentShaderCode.data(), shaderAssetPackFormat.Data.FragmentShaderCode.size() }, .entryPoint = "mainPS" },
+                .VS { .code = { (uint8_t*)vertexShaderCode.data(), vertexShaderCode.size() }, .entryPoint = "mainVS" },
+                .FS { .code = { (uint8_t*)fragmentShaderCode.data(), fragmentShaderCode.size() }, .entryPoint = "mainPS" },
                 .bindGroups = shaderBindGroups,
                 .renderPipeline {
                     .vertexBufferBindings = shaderAssetPackFormat.Data.VertexBufferBindings,
                     .variants = shaderAssetPackFormat.Data.ShaderVariants,
-                    .specializationConstantsPerVariant = { specializationConstantsPerVariant.data(), specializationConstantsPerVariant.size() },
+                    .specializationConstantsPerVariant = { specConstantsPerVariant.data(), specConstantsPerVariant.size() },
                 },
                 .renderPass = shaderRenderPass,
                 .shaderBindGroup = shaderBindGroup,
@@ -590,18 +593,21 @@ namespace HBL2
         {
             // Retrieve shader code.
             stream.ReadBytes(shaderAssetPackFormat.Data.ComputeShaderCode);
-
+            stream.ReadRaw<glm::u16vec3>(shaderAssetPackFormat.Data.ThreadsPerThreadGroup);
+            
+            auto& computeShaderCode = shaderAssetPackFormat.Data.ComputeShaderCode;
+            
             shader = ResourceManager::Instance->CreateShader({
                 .debugName = "runtime-compute-shader",
                 .type = ShaderKind::COMPUTE,
-                .CS { .code = { (uint8_t*)shaderAssetPackFormat.Data.ComputeShaderCode.data(), shaderAssetPackFormat.Data.ComputeShaderCode.size() }, .entryPoint = "mainCS" },
+                .CS { .code = { (uint8_t*)computeShaderCode.data(), computeShaderCode.size() }, .entryPoint = "mainCS" },
                 .bindGroups {
                     bindGroupLayouts[0],
                 },
                 .renderPipeline {
                     .variants = shaderAssetPackFormat.Data.ShaderVariants,
                 },
-                .threadsPerThreadGroup = { 16, 16, 1 }, // TODO! Fill this from reflection info.
+                .threadsPerThreadGroup = shaderAssetPackFormat.Data.ThreadsPerThreadGroup,
             });
         }        
 

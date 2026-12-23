@@ -365,7 +365,9 @@ MigrationBackup/
 *.xcsettings
 *.xcworkspacedata
 *.xcscheme
+*.dylib
 
 # Linux
 Makefile
 *.make
+*.so

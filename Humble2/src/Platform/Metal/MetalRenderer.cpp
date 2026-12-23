@@ -189,6 +189,15 @@ namespace HBL2
         m_ResourceManager->DeleteRenderPassLayout(m_RenderPassLayout);
         m_RenderPassLayout = {};
         
+        m_ResourceManager->DeleteRenderPass(m_DepthOnlyRenderPass);
+        m_DepthOnlyRenderPass = {};
+        
+        m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
+        m_DepthOnlyRenderPassLayout = {};
+        
+        m_ResourceManager->DeleteRenderPass(m_FullscreenRenderPass);
+        m_FullscreenRenderPass = {};
+        
         // Delete surface depth textures.
         for (uint8_t i = 0; i < FRAME_OVERLAP; ++i)
         {
@@ -252,9 +261,14 @@ namespace HBL2
         }
         m_ResourceManager->DeleteRenderPass(m_RenderingRenderPass);
         m_RenderingRenderPass = {};
-        
         m_ResourceManager->DeleteRenderPassLayout(m_RenderPassLayout);
         m_RenderPassLayout = {};
+        m_ResourceManager->DeleteRenderPass(m_DepthOnlyRenderPass);
+        m_DepthOnlyRenderPass = {};
+        m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
+        m_DepthOnlyRenderPassLayout = {};
+        m_ResourceManager->DeleteRenderPass(m_FullscreenRenderPass);
+        m_FullscreenRenderPass = {};
         
         // Recreate depth surface textures.
         for (uint8_t i = 0; i < FRAME_OVERLAP; ++i)
@@ -398,6 +412,14 @@ namespace HBL2
             },
         });
         
+        m_DepthOnlyRenderPassLayout = ResourceManager::Instance->CreateRenderPassLayout({
+            .debugName = "depth-only-renderpass-layout",
+            .depthTargetFormat = Format::D32_FLOAT,
+            .subPasses = {
+                { .depthTarget = true, },
+            },
+        });
+        
         // Render passes for main rendering.
         for (auto& renderPassHandle : m_RenderPasses)
         {
@@ -483,6 +505,46 @@ namespace HBL2
             .colorTargets = {
                 {
                     .format = Format::RGBA16_FLOAT,
+                    .loadOp = LoadOperation::CLEAR,
+                    .storeOp = StoreOperation::STORE,
+                    .prevUsage = TextureLayout::UNDEFINED,
+                    .nextUsage = TextureLayout::RENDER_ATTACHMENT,
+                },
+            },
+        });
+        
+        // Render passes for depth only offscreen rendering.
+        // We only need that to pass the VkRenderPass to the shader creation in the EditorAssetManager flow.
+        // So no need to create a FrameBuffer here at all or have it per frame in flight.
+        m_DepthOnlyRenderPass = m_ResourceManager->CreateRenderPass({
+            .debugName = "depth-only-renderpass",
+            .layout = m_DepthOnlyRenderPassLayout,
+            .depthTarget = {
+                .loadOp = LoadOperation::CLEAR,
+                .storeOp = StoreOperation::STORE,
+                .stencilLoadOp = LoadOperation::DONT_CARE,
+                .stencilStoreOp = StoreOperation::DONT_CARE,
+                .prevUsage = TextureLayout::UNDEFINED,
+                .nextUsage = TextureLayout::DEPTH_STENCIL_ATTACHMENT,
+            }
+        });
+
+        // Render passes for fullscreen pass rendering.
+        // We only need that to pass the VkRenderPass to the shader creation in the EditorAssetManager flow.
+        // So no need to create a FrameBuffer here at all or have it per frame in flight.
+        m_FullscreenRenderPass = m_ResourceManager->CreateRenderPass({
+            .debugName = "post-process-renderpass",
+            .layout = m_RenderPassLayout,
+            .depthTarget = {
+                .loadOp = LoadOperation::LOAD,
+                .storeOp = StoreOperation::STORE,
+                .stencilLoadOp = LoadOperation::DONT_CARE,
+                .stencilStoreOp = StoreOperation::DONT_CARE,
+                .prevUsage = TextureLayout::DEPTH_STENCIL_READ_ONLY,
+                .nextUsage = TextureLayout::DEPTH_STENCIL_READ_ONLY,
+            },
+            .colorTargets = {
+                {
                     .loadOp = LoadOperation::CLEAR,
                     .storeOp = StoreOperation::STORE,
                     .prevUsage = TextureLayout::UNDEFINED,

@@ -17,6 +17,7 @@ namespace HBL2
         
         void Reimport(const TextureDescriptor&& desc, bool destroyOld);
         void Update(const Span<const std::byte>& bytes);
+        void CopyToHostBuffer(ByteSpan& outBuffer);
         void ChangeTextureView(const TextureViewDescriptor&& desc);
         void SynchronizeUsage(MetalCommandBuffer* commandBuffer, TextureLayout currentLayout, TextureLayout newLayout);
         void Destroy();
@@ -32,6 +33,7 @@ namespace HBL2
     private:
         void CreateStagingBuffer(MetalRenderer* renderer, size_t imageSize, MTL::Buffer** outStagingBuffer);
         void CopyBufferToTexture(MetalRenderer* renderer, MTL::Buffer* stagingBuffer);
+        void CopyTextureToBuffer(MetalRenderer* renderer, MTL::Buffer* readbackBuffer);
         
     private:
         MTL::Texture* m_StorageTexture = nullptr;

@@ -237,6 +237,37 @@ namespace HBL2
         renderer->RemoveResident(stagingBuffer);
         stagingBuffer->release();
     }
+
+    void MetalTexture::CopyToHostBuffer(ByteSpan& outBuffer)
+    {
+        MetalRenderer* renderer = (MetalRenderer*)Renderer::Instance;
+
+        const uint32_t faceCount = (ImageType == TextureType::CUBE ? 6 : LayerCount);
+        const size_t faceSize = ImageSize((uint32_t)Extent.width, (uint32_t)Extent.height, m_BlockInfo);
+        const size_t imageSize = faceSize * faceCount;
+
+        if (outBuffer.size() < imageSize)
+        {
+            HBL2_CORE_ERROR("MetalTexture: CopyToHostBuffer output ({} bytes) too small for '{}' ({} bytes)", outBuffer.size(), DebugName, imageSize);
+            return;
+        }
+
+        MTL::Buffer* readbackBuffer = nullptr;
+        CreateStagingBuffer(renderer, imageSize, &readbackBuffer);
+
+        if (readbackBuffer == nullptr)
+        {
+            return;
+        }
+
+        CopyTextureToBuffer(renderer, readbackBuffer);
+
+        // ImmediateSubmit has already blocked until the GPU finished, so the data is ready.
+        std::memcpy(outBuffer.data(), readbackBuffer->contents(), imageSize);
+
+        renderer->RemoveResident(readbackBuffer);
+        readbackBuffer->release();
+    }
  
     void MetalTexture::ChangeTextureView(const TextureViewDescriptor&& desc)
     {
@@ -341,4 +372,65 @@ namespace HBL2
             }
         });
     }
+
+void MetalTexture::CopyTextureToBuffer(MetalRenderer* renderer, MTL::Buffer* readbackBuffer)
+{
+    const uint32_t faceCount = (ImageType == TextureType::CUBE ? 6 : LayerCount);
+    const size_t faceSize = ImageSize((uint32_t)Extent.width, (uint32_t)Extent.height, m_BlockInfo);
+    const size_t rowPitch = RowPitch((uint32_t)Extent.width, m_BlockInfo);
+
+    renderer->MakeResident({ readbackBuffer });
+
+    MTL::Size faceExtent = Extent;
+    faceExtent.depth = 1;
+
+    // Read from the root storage texture, not `Texture`, which may be a reinterpreted view.
+    MTL::Texture* readSource = m_StorageTexture;
+
+    const MTL::PixelFormat pixelFormat = readSource->pixelFormat();
+    const bool isDepth = (pixelFormat == MTL::PixelFormatDepth32Float);
+
+    // Other depth/stencil formats have a different memory layout than faceSize assumes
+    // (D16 is 2 bytes, D32S8 is split into separate depth and stencil copies), so refuse them.
+    if (!isDepth && (pixelFormat == MTL::PixelFormatDepth16Unorm || pixelFormat == MTL::PixelFormatDepth32Float_Stencil8 ||
+        pixelFormat == MTL::PixelFormatDepth24Unorm_Stencil8 || pixelFormat == MTL::PixelFormatStencil8))
+    {
+        HBL2_CORE_ERROR("MetalTexture: readback of depth/stencil format not supported for '{}'", DebugName);
+        return;
+    }
+
+    renderer->ImmediateSubmit([=, this](MTL4::ComputeCommandEncoder* encoder)
+    {
+        for (uint32_t face = 0; face < faceCount; ++face)
+        {
+            if (isDepth)
+            {
+                encoder->copyFromTexture(
+                    readSource,
+                    face,
+                    0,
+                    MTL::Origin(0, 0, 0),
+                    faceExtent,
+                    readbackBuffer,
+                    faceSize * face,
+                    rowPitch,
+                    faceSize,
+                    MTL::BlitOptionDepthFromDepthStencil);
+            }
+            else
+            {
+                encoder->copyFromTexture(
+                    readSource,
+                    face,
+                    0,
+                    MTL::Origin(0, 0, 0),
+                    faceExtent,
+                    readbackBuffer,
+                    faceSize * face,
+                    rowPitch,
+                    faceSize);
+            }
+        }
+    });
+}
 }

@@ -22,6 +22,31 @@ namespace HBL2
         }
     }
 
+    // Returns true and fills `out` if the program has a compute entry point.
+    static bool ReflectThreadGroupSize(slang::ProgramLayout* layout, glm::u16vec3& out)
+    {
+        const SlangUInt entryPointCount = layout->getEntryPointCount();
+
+        for (SlangUInt i = 0; i < entryPointCount; ++i)
+        {
+            slang::EntryPointReflection* entryPoint = layout->getEntryPointByIndex(i);
+
+            if (!entryPoint || entryPoint->getStage() != SLANG_STAGE_COMPUTE)
+            {
+                continue;
+            }
+
+            SlangUInt size[3] = { 1, 1, 1 };
+            entryPoint->getComputeThreadGroupSize(3, size);
+
+            out = glm::u16vec3(static_cast<uint16_t>(size[0]), static_cast<uint16_t>(size[1]), static_cast<uint16_t>(size[2]));
+
+            return true;
+        }
+
+        return false;
+    }
+
     static MemberTypeInfo ReflectMemberType(slang::TypeLayoutReflection* fieldLayout)
     {
         MemberTypeInfo info;
@@ -332,7 +357,13 @@ namespace HBL2
             printf("  [%s]  %s\n", ShaderReflector::ShaderStageToString(ep.stage), ep.name.c_str());
         }
         printf("\n");
-
+        
+        if (findEntryPoint(ShaderStage::COMPUTE))
+        {
+            printf("Thread Group Size: %u x %u x %u\n\n", threadsPerThreadGroup.x, threadsPerThreadGroup.y, threadsPerThreadGroup.z);
+        }
+        printf("\n");
+        
         // Vertex attributes
         printf("Vertex Attributes (%zu):\n", vertexAttributes.size());
         for (const auto& a : vertexAttributes)
@@ -414,6 +445,7 @@ namespace HBL2
         data.sourcePath = sourcePath;
 
         ReflectEntryPoints(layout, data);
+        ReflectThreadGroupSize(layout, data.threadsPerThreadGroup);
         ReflectVertexAttributes(layout, data);
         ReflectDescriptorSets(linkedProgram, layout, data);
         ReflectSpecializationConstants(linkedProgram, layout, data);
@@ -423,43 +455,16 @@ namespace HBL2
 
     ComputeShaderReflectionData ShaderReflector::ReflectCompute(slang::IComponentType* linkedProgram, const std::string& sourcePath)
     {
-        if (!linkedProgram)
-        {
-            return {};
-        }
-
-        slang::ProgramLayout* layout = linkedProgram->getLayout();
-        if (!layout)
-        {
-            return {};
-        }
-
         ComputeShaderReflectionData reflectionData{};
 
-        SlangUInt entryPointCount = layout->getEntryPointCount();
-        for (SlangUInt i = 0; i < entryPointCount; ++i)
+        if (!linkedProgram)
         {
-            slang::EntryPointLayout* entryPoint = layout->getEntryPointByIndex(i);
-            if (!entryPoint)
-            {
-                continue;
-            }
+            return reflectionData;
+        }
 
-            // Check if the entry point is a compute shader stage
-            if (entryPoint->getStage() == SLANG_STAGE_COMPUTE)
-            {
-                SlangUInt threadGroupSize[3] = { 1, 1, 1 };
-                entryPoint->getComputeThreadGroupSize(3, threadGroupSize);
-
-                reflectionData.threadsPerThreadGroup = glm::u16vec3(
-                    static_cast<uint16_t>(threadGroupSize[0]),
-                    static_cast<uint16_t>(threadGroupSize[1]),
-                    static_cast<uint16_t>(threadGroupSize[2])
-                );
-
-                // Found the compute entry point, exit early
-                break;
-            }
+        if (slang::ProgramLayout* layout = linkedProgram->getLayout())
+        {
+            ReflectThreadGroupSize(layout, reflectionData.threadsPerThreadGroup);
         }
 
         return reflectionData;

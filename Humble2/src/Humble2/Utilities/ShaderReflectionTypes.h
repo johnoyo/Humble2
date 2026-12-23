@@ -97,6 +97,9 @@ namespace HBL2
         std::vector<DescriptorSetLayout> descriptorSets;     // ordered by set index
         std::vector<ReflectedSpecializationConstant> specializationConstants; // ordered by constantId
 
+        // Valid only when the program has a compute entry point, otherwise (0, 0, 0).
+        glm::u16vec3 threadsPerThreadGroup = glm::u16vec3(0);
+        
         Span<const Span<const ShaderConstant>> GetSpecializationConstantsPerVariant(Span<const ShaderDescriptor::RenderPipeline::PackedVariant> variants);
 
         // Returns nullptr if not found

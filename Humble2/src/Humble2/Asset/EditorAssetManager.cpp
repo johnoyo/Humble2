@@ -1426,7 +1426,7 @@ namespace HBL2
 				.renderPipeline {
 					.variants = { shaderVariants.data(), shaderVariants.size() },
 				},
-				.threadsPerThreadGroup = { 16, 16, 1 }, // TODO! Fill this from reflection info.
+				.threadsPerThreadGroup = outReflectionData.threadsPerThreadGroup,
 			});
 		}
 

@@ -33,6 +33,7 @@ namespace HBL2
         bool IsValid() const;
 
         void Initialize(const BufferDescriptor&& desc);
+        bool ReadBack(ByteSpan& outBufferBytes, uint64_t offset) const;
         void Destroy();
 
         MetalBufferHot* Hot;

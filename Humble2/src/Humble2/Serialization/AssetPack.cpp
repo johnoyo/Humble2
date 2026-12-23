@@ -109,7 +109,7 @@ namespace HBL2
 	{
 		const auto& filesystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
 		const auto& workingDirectory = Project::GetAssetDirectory().parent_path().parent_path();
-		const std::filesystem::path& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
+		const auto& shaderPath = std::filesystem::exists(filesystemPath) ? filesystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
 		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.
@@ -477,6 +477,7 @@ namespace HBL2
 		else
 		{
 			shaderAssetPackFormat.Data.ComputeShaderCode = ByteSpan(compilationData.computeShaderCode.ptr, compilationData.computeShaderCode.size);
+            shaderAssetPackFormat.Data.ThreadsPerThreadGroup = outReflectionData.threadsPerThreadGroup;
 		}
 
 		// Serialize to stream.
@@ -537,10 +538,11 @@ namespace HBL2
 		{
 			stream.WriteBytes(shaderAssetPackFormat.Data.VertexShaderCode);
 			stream.WriteBytes(shaderAssetPackFormat.Data.FragmentShaderCode);
-		}
-		else
-		{
-			stream.WriteBytes(shaderAssetPackFormat.Data.ComputeShaderCode);
+        }
+        else
+        {
+            stream.WriteBytes(shaderAssetPackFormat.Data.ComputeShaderCode);
+            stream.WriteRaw<glm::u16vec3>(shaderAssetPackFormat.Data.ThreadsPerThreadGroup);
 		}
 
 		uint64_t writtenSize = stream.GetStreamPosition() - startPosition;
@@ -557,7 +559,7 @@ namespace HBL2
 	{
 		const auto& fileSystemPath = Project::GetAssetFileSystemPath(asset->FilePath);
 		const auto& workingDirectory = Project::GetProjectDirectory().parent_path();
-		const std::filesystem::path& materialPath = std::filesystem::exists(fileSystemPath) ? fileSystemPath : workingDirectory / asset->FilePath;
+		const auto& materialPath = std::filesystem::exists(fileSystemPath) ? fileSystemPath : workingDirectory / asset->FilePath;
 
 		// NOTE: This^ is done to handle built in assets that are outside of the project assets folder,
 		// meaning that the Project::GetAssetFileSystemPath will return an invalid path for them.

@@ -69,6 +69,58 @@ namespace HBL2
         renderer->MakeResident({ Hot->Buffer });
     }
 
+    bool MetalBuffer::ReadBack(ByteSpan& outBufferBytes, uint64_t offset) const
+    {
+        if (Hot == nullptr || Hot->Buffer == nullptr)
+        {
+            return false;
+        }
+
+        MTL::Buffer* source = Hot->Buffer;
+        const uint64_t bufferLength = source->length();
+
+        uint64_t size = outBufferBytes.size() == 0 ? bufferLength : outBufferBytes.size();
+
+        if (outBufferBytes.data() == nullptr || size == 0 || offset + size > bufferLength)
+        {
+            return false;
+        }
+
+        // Fast path: CPU-visible (Shared) buffer, read directly.
+        if (source->storageMode() == MTL::StorageModeShared)
+        {
+            std::memcpy(outBufferBytes.data(), (const uint8_t*)source->contents() + offset, size);
+            return true;
+        }
+
+        // Slow path: Private buffer, GPU -> shared staging -> CPU.
+        MetalDevice* device = (MetalDevice*)Device::Instance;
+        MetalRenderer* renderer = (MetalRenderer*)Renderer::Instance;
+
+        MTL::Buffer* staging = device->Get()->newBuffer(size, MTL::ResourceStorageModeShared);
+
+        if (staging == nullptr)
+        {
+            HBL2_CORE_ERROR("MetalResourceManager: failed to allocate {} byte readback buffer", size);
+            return false;
+        }
+
+        renderer->MakeResident({ staging });
+
+        renderer->ImmediateSubmit([=](MTL4::ComputeCommandEncoder* encoder)
+        {
+            encoder->copyFromBuffer(source, offset, staging, 0, size);
+        });
+
+        // ImmediateSubmit blocks until the GPU finishes, so the data is ready.
+        std::memcpy(outBufferBytes.data(), staging->contents(), size);
+
+        renderer->RemoveResident(staging);
+        staging->release();
+
+        return true;
+    }
+
     void MetalBuffer::Destroy()
     {
         if (!IsValid())

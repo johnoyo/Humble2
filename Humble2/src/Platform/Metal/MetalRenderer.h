@@ -57,8 +57,8 @@ namespace HBL2
         virtual Handle<RenderPass> GetMainRenderPass() override { return m_RenderPasses[m_FrameNumber.load() % FRAME_OVERLAP]; }
         virtual Handle<RenderPass> GetImGuiRenderPass() override { return m_ImGuiRenderPasses[m_FrameNumber.load() % FRAME_OVERLAP]; }
         virtual Handle<RenderPass> GetRenderingRenderPass() override { return m_RenderingRenderPass; }
-        virtual Handle<RenderPass> GetDepthOnlyRenderPass() override { return {}; } // TODO!
-        virtual Handle<RenderPass> GetFullscreenRenderPass() override { return {}; } // TODO!
+        virtual Handle<RenderPass> GetDepthOnlyRenderPass() override { return m_DepthOnlyRenderPass; }
+        virtual Handle<RenderPass> GetFullscreenRenderPass() override { return m_FullscreenRenderPass; }
 
         virtual const uint32_t GetFrameIndex() const override { return m_FrameNumber.load() % FRAME_OVERLAP; }
         
@@ -119,6 +119,9 @@ namespace HBL2
         std::array<Handle<RenderPass>, FRAME_OVERLAP> m_ImGuiRenderPasses;
         Handle<RenderPass> m_RenderingRenderPass;
         Handle<RenderPassLayout> m_RenderPassLayout;
+        Handle<RenderPass> m_DepthOnlyRenderPass;
+        Handle<RenderPassLayout> m_DepthOnlyRenderPassLayout;
+        Handle<RenderPass> m_FullscreenRenderPass;
         
         MTL::Texture* m_SceneViewAttachmentID = nullptr;
         MTL::Texture* m_GameViewAttachmentID = nullptr;

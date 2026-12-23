@@ -335,6 +335,9 @@ namespace HBL2
         }
         m_ResourceManager->DeleteRenderPass(m_RenderingRenderPass);
         m_ResourceManager->DeleteRenderPassLayout(m_RenderPassLayout);
+        m_ResourceManager->DeleteRenderPass(m_DepthOnlyRenderPass);
+        m_ResourceManager->DeleteRenderPassLayout(m_DepthOnlyRenderPassLayout);
+        m_ResourceManager->DeleteRenderPass(m_FullscreenRenderPass);
 
         m_RenderPasses.clear();
         m_ImGuiRenderPasses.clear();
